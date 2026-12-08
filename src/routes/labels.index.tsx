@@ -1,0 +1,122 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { DownloadLabelButtons } from "@/components/download-label";
+import { LabelSheet } from "@/components/label-sheet";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { formatCents, formatDate } from "@/lib/format";
+import { formatTracking } from "@/lib/shipping/label";
+import { retryLabel } from "@/lib/server/checkout";
+import { listShipments } from "@/lib/server/shipments";
+import { useI18n } from "@/lib/i18n";
+
+export const Route = createFileRoute("/labels/")({ component: Labels });
+
+function Labels() {
+  const { t } = useI18n();
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: ["labels"],
+    queryFn: () => listShipments({ data: { status: ["labeled", "paid"] } }),
+  });
+  const items = q.data ?? [];
+  const retryMut = useMutation({
+    mutationFn: (id: number) => retryLabel({ data: id }),
+    onSuccess: async () => {
+      await qc.invalidateQueries({ queryKey: ["labels"] });
+      toast.success("Carrier label released");
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Could not retry"),
+  });
+
+  return (
+    <div className="grid gap-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs tracking-[0.2em] uppercase text-muted-foreground">{t("nav.labels")}</p>
+          <h1 className="mt-1 font-display text-3xl font-medium">{t("page.labels")}</h1>
+          <p className="mt-1 text-sm text-muted-foreground">{t("labels.lead")}</p>
+        </div>
+        <Button asChild variant="outline">
+          <Link to="/ship">{t("page.ship")}</Link>
+        </Button>
+      </div>
+
+      {items.length === 0 ? (
+        <Card>
+          <CardContent className="py-10 text-sm text-muted-foreground">
+            {t("labels.empty")}
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+          {items.map((s) => (
+            <div key={s.id} className="grid min-w-0 gap-3">
+              {s.labelPayload ? (
+                <LabelSheet payload={s.labelPayload} weightOz={s.weightOz} />
+              ) : (
+                <Card>
+                  <CardContent className="grid gap-3 py-6">
+                    <Badge variant="warn">Awaiting carrier label</Badge>
+                    <p className="text-sm">
+                      Payment verified. The carrier has not released this label yet.
+                    </p>
+                    {s.labelError ? (
+                      <p className="text-sm text-destructive">{s.labelError}</p>
+                    ) : null}
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={retryMut.isPending}
+                      onClick={() => retryMut.mutate(s.id)}
+                    >
+                      Retry label
+                    </Button>
+                  </CardContent>
+                </Card>
+              )}
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium">{s.toName}</div>
+                  <div className="truncate font-mono text-xs text-muted-foreground">
+                    {s.trackingNumber ? formatTracking(s.trackingNumber) : "No tracking yet"}
+                  </div>
+                </div>
+                <Badge variant={s.status === "labeled" ? "paid" : "warn"}>
+                  {formatCents(s.customerRateCents)}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {s.status === "labeled" && s.labelPayload ? (
+                  <>
+                    <DownloadLabelButtons
+                      payload={s.labelPayload}
+                      weightOz={s.weightOz}
+                      compact
+                      showPrint={false}
+                    />
+                    <Button asChild size="sm" variant="ghost">
+                      <Link to="/labels/$id" params={{ id: String(s.id) }}>
+                        Open
+                      </Link>
+                    </Button>
+                  </>
+                ) : null}
+                {s.orderId ? (
+                  <Button asChild size="sm" variant="outline">
+                    <Link to="/print/$orderId" params={{ orderId: String(s.orderId) }}>
+                      Order
+                    </Link>
+                  </Button>
+                ) : null}
+              </div>
+              <p className="text-xs text-faint">{formatDate(s.labeledAt)}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
