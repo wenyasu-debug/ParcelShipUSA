@@ -1,0 +1,227 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme {
+  --color-background: #e9f1fa;
+  --color-foreground: #0a3d52;
+  --color-card: #ffffff;
+  --color-card-foreground: #0a3d52;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #0a3d52;
+  --color-primary: #00abe4;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #ffffff;
+  --color-secondary-foreground: #0a3d52;
+  --color-muted: #e9f1fa;
+  --color-muted-foreground: #3d6a80;
+  --color-accent: #00abe4;
+  --color-accent-foreground: #ffffff;
+  --color-destructive: #c01010;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #ffffff;
+  --color-input: #ffffff;
+  --color-ring: #00abe4;
+  --color-paper: #ffffff;
+  --color-ink: #00abe4;
+  --color-ok: #1f6b4a;
+  --color-warn: #8a5a28;
+  --color-faint: #5a8498;
+  --color-rule: #ffffff;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-2xl: 32px;
+  --font-sans: "IBM Plex Sans", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Fraunces", "Times New Roman", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  --shadow-border:
+    0px 0px 0px 1px rgba(0, 171, 228, 0.16),
+    0px 1px 2px -1px rgba(0, 171, 228, 0.1),
+    0px 2px 4px 0px rgba(0, 171, 228, 0.06);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  * {
+    border-color: var(--color-border);
+  }
+
+  html,
+  body,
+  #app {
+    min-height: 100%;
+    background: var(--color-background);
+    color: var(--color-foreground);
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    line-height: 1.5;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.label-print {
+  background: #fff;
+  color: #111;
+}
+
+.preview-fill .label-print {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  aspect-ratio: auto;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.screen-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.letter-fold {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-root,
+  .print-root * {
+    visibility: visible;
+  }
+  .print-root {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .screen-hidden {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+  }
+  @page {
+    size: 4in 6in;
+    margin: 0;
+  }
+  body.print-letter .print-root {
+    position: static;
+    inset: auto;
+    width: 8.5in;
+    height: 11in;
+    background: #fff;
+  }
+  body.print-letter .letter-landscape-frame {
+    position: relative;
+    width: 8.5in;
+    height: 11in;
+  }
+  body.print-letter .label-landscape-slot {
+    position: absolute;
+    top: 0.75in;
+    left: 50%;
+    width: 6in;
+    height: 4in;
+    overflow: hidden;
+    transform: translateX(-50%);
+  }
+  body.print-letter .label-print {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 4in;
+    height: 6in;
+    max-width: none;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
+  body.print-letter .letter-fold {
+    display: block;
+    position: absolute;
+    top: 5.5in;
+    right: 0.4in;
+    left: 0.4in;
+    border-top: 1px dashed #111;
+    padding-top: 4px;
+    font-size: 9px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #111;
+    text-align: center;
+  }
+  body.print-letter .break-after-page {
+    break-after: page;
+    page-break-after: always;
+  }
+  body.print-4x6 .print-root {
+    position: absolute;
+    inset: 0;
+  }
+  body.print-4x6 .label-print {
+    width: 4in;
+    height: 6in;
+    max-width: none;
+    margin: 0;
+    border: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  body.print-4x6 .letter-fold {
+    display: none !important;
+  }
+  body.print-4x6 .break-after-page {
+    break-after: page;
+    page-break-after: always;
+  }
+}
