@@ -1,0 +1,220 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { AppShell } from "@/components/app-shell";
+import { AuthGate } from "@/components/auth-gate";
+import { PaymentForm } from "@/components/payment-form";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Select } from "@/components/ui/select";
+import { formatCents, formatWeight } from "@/lib/format";
+import { checkoutAndPay } from "@/lib/server/checkout";
+import { releaseOnWeeklyAccount } from "@/lib/server/billing";
+import { getMyProfile } from "@/lib/server/profile";
+import { listCart, removeShipment, updateShipmentService } from "@/lib/server/shipments";
+import { SERVICE_CODES, SERVICE_META } from "@/lib/shipping/types";
+import { useI18n } from "@/lib/i18n";
+
+export const Route = createFileRoute("/cart")({ component: CartPage });
+
+function CartPage() {
+  return (
+    <AuthGate>
+      <AppShell>
+        <Cart />
+      </AppShell>
+    </AuthGate>
+  );
+}
+
+function Cart() {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+  const cart = useQuery({ queryKey: ["cart"], queryFn: () => listCart() });
+  const me = useQuery({ queryKey: ["profile"], queryFn: () => getMyProfile() });
+  const weekly = me.data?.billingLevel === "weekly";
+  const items = cart.data ?? [];
+  const total = items.reduce((s, i) => s + (i.customerRateCents ?? 0), 0);
+
+  const refresh = async () => {
+    await qc.invalidateQueries({ queryKey: ["cart"] });
+    await qc.invalidateQueries({ queryKey: ["desk-summary"] });
+  };
+
+  const payMut = useMutation({
+    mutationFn: (payload: {
+      pan: string;
+      expMonth: number;
+      expYear: number;
+      cvc: string;
+      billingPostal: string;
+      nameOnCard: string;
+    }) =>
+      checkoutAndPay({
+        data: {
+          shipmentIds: items.map((i) => i.id),
+          ...payload,
+        },
+      }),
+    onSuccess: async (res) => {
+      if (!res.ok) {
+        setError(res.reason);
+        await refresh();
+        return;
+      }
+      await refresh();
+      await qc.invalidateQueries({ queryKey: ["orders"] });
+      await qc.invalidateQueries({ queryKey: ["labels"] });
+      toast.success("Payment verified. Labels are ready.");
+      void navigate({ to: "/print/$orderId", params: { orderId: String(res.order.id) } });
+    },
+    onError: (err) => setError(err instanceof Error ? err.message : "Payment failed"),
+  });
+
+  const releaseMut = useMutation({
+    mutationFn: () =>
+      releaseOnWeeklyAccount({ data: { shipmentIds: items.map((i) => i.id) } }),
+    onSuccess: async (res) => {
+      await refresh();
+      await qc.invalidateQueries({ queryKey: ["orders"] });
+      await qc.invalidateQueries({ queryKey: ["labels"] });
+      await qc.invalidateQueries({ queryKey: ["statements"] });
+      toast.success("Labels released to this week's statement.");
+      void navigate({ to: "/print/$orderId", params: { orderId: String(res.order.id) } });
+    },
+    onError: (err) => setError(err instanceof Error ? err.message : "Could not release labels"),
+  });
+
+  return (
+    <div className="grid gap-6">
+      <div>
+        <p className="text-xs tracking-[0.2em] uppercase text-muted-foreground">{t("cart.kicker")}</p>
+        <h1 className="mt-1 font-display text-3xl font-medium">
+          {weekly ? t("cart.release") : t("cart.pay")}
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          {weekly ? t("cart.releaseLead") : t("cart.payLead")}
+        </p>
+      </div>
+
+      {items.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-start gap-3 py-10">
+            <p className="text-sm text-muted-foreground">{t("cart.empty")}</p>
+            <div className="flex gap-2">
+              <Button asChild>
+                <Link to="/ship">{t("desk.one")}</Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link to="/ship/bulk">{t("desk.bulk")}</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
+          <div className="grid gap-2">
+            {items.map((s) => (
+              <Card key={s.id}>
+                <CardContent className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center">
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-medium">
+                      {s.toName} · {s.toCity}, {s.toState} {s.toPostal}
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      From {s.fromCity}, {s.fromState} · {formatWeight(s.weightOz)} · Zone {s.zone}
+                    </div>
+                  </div>
+                  {(SERVICE_CODES as readonly string[]).includes(s.serviceCode ?? "") ? (
+                    <Select
+                      className="sm:w-48"
+                      value={s.serviceCode ?? "ground"}
+                      onChange={async (e) => {
+                        await updateShipmentService({
+                          data: { id: s.id, serviceCode: e.target.value },
+                        });
+                        await refresh();
+                      }}
+                    >
+                      {SERVICE_CODES.map((code) => (
+                        <option key={code} value={code}>
+                          {SERVICE_META[code].short}
+                        </option>
+                      ))}
+                    </Select>
+                  ) : (
+                    <div className="text-sm sm:w-48">{s.serviceName ?? s.serviceCode}</div>
+                  )}
+                  <div className="font-mono text-sm tabular-nums">
+                    {formatCents(s.customerRateCents)}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={async () => {
+                      await removeShipment({ data: s.id });
+                      await refresh();
+                    }}
+                  >
+                    {t("cart.remove")}
+                  </Button>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <Card className="h-fit">
+            <CardHeader>
+              <CardTitle>{t("cart.checkout")}</CardTitle>
+              <div className="flex items-center justify-between text-sm">
+                <span className="text-muted-foreground">
+                  {items.length} {t("cart.labels")}
+                </span>
+                <Badge>{formatCents(total)}</Badge>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {me.isPending ? null : weekly ? (
+                <div className="grid gap-4">
+                  <p className="text-sm text-muted-foreground">
+                    {formatCents(total)} {t("cart.weeklyNote")}
+                  </p>
+                  {error ? (
+                    <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                      {error}
+                    </p>
+                  ) : null}
+                  <Button
+                    type="button"
+                    size="lg"
+                    disabled={releaseMut.isPending}
+                    onClick={() => {
+                      setError(null);
+                      releaseMut.mutate();
+                    }}
+                  >
+                    {releaseMut.isPending ? t("cart.releasing") : t("cart.releaseBtn")}
+                  </Button>
+                </div>
+              ) : (
+                <PaymentForm
+                  amountCents={total}
+                  submitting={payMut.isPending}
+                  error={error}
+                  onPay={(payload) => {
+                    setError(null);
+                    payMut.mutate(payload);
+                  }}
+                />
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
