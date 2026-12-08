@@ -1,0 +1,16 @@
+export const COMPANY_NAME = "Parcelship USA";
+export const COMPANY_SHORT = "Parcelship";
+export const PRODUCT_NAME = "Parcelship USA";
+export const SITE_DOMAIN = "Parcelshipusa.com";
+export const SITE_URL = "https://parcelshipusa.com";
+export const COMPANY_TAGLINE = "Quote. Pay. Print.";
+export const CONTACT_EMAIL = "info@parcelshipusa.com";
+export const CONTACT_CITY = "Brea";
+export const CONTACT_STATE = "California";
+
+/** The only account that receives the operator role. */
+export const OPERATOR_EMAIL = "wenyasu@gmail.com";
+
+export function isOperatorEmail(email: string | null | undefined): boolean {
+  return (email ?? "").trim().toLowerCase() === OPERATOR_EMAIL;
+}
