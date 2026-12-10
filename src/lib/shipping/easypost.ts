@@ -77,7 +77,6 @@ type EasyRate = {
   retail_rate?: string | null;
   delivery_days?: number | null;
   est_delivery_days?: number | null;
-  delivery_date?: string | null;
   carrier_account_id?: string;
 };
 
@@ -99,43 +98,18 @@ function publishedRateCents(rate: EasyRate): number {
   return moneyCents(rate.list_rate) || moneyCents(rate.retail_rate) || moneyCents(rate.rate);
 }
 
-/** Business days from the Pacific ship date up to a carrier delivery date. */
-export function businessDaysUntil(deliveryIso: string | null | undefined, now = new Date()): number | null {
-  if (!deliveryIso) return null;
-  const day = deliveryIso.slice(0, 10);
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return null;
-  const ship = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "America/Los_Angeles",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(now);
-  const [sy, sm, sd] = ship.split("-").map(Number);
-  const [ey, em, ed] = day.split("-").map(Number);
-  let cursor = Date.UTC(sy, sm - 1, sd);
-  const end = Date.UTC(ey, em - 1, ed);
-  if (!(end > cursor)) return null;
-  let count = 0;
-  for (let i = 0; i < 21 && cursor < end; i += 1) {
-    cursor += 86_400_000;
-    const dow = new Date(cursor).getUTCDay();
-    if (dow !== 0 && dow !== 6) count += 1;
-  }
-  return count > 0 ? count : null;
-}
-
-function transitDaysFromRate(rate: EasyRate): number | null {
-  const fromDate = businessDaysUntil(rate.delivery_date);
-  if (fromDate) return fromDate;
+/** EasyPost carrier transit: `delivery_days`, then `est_delivery_days`. */
+function carrierTransitDays(rate: EasyRate): number | null {
   const raw = rate.delivery_days ?? rate.est_delivery_days;
-  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) return Math.round(raw);
-  return null;
+  const days = typeof raw === "number" ? raw : Number(raw);
+  if (!Number.isFinite(days) || days <= 0) return null;
+  return Math.round(days);
 }
 
 function transitLabelFromDays(days: number | null): string {
   if (days == null) return "Not quoted";
-  if (days <= 1) return "1 business day";
-  return `${days} business days`;
+  if (days === 1) return "1 day";
+  return `${days} days`;
 }
 
 function carrierLabel(carrier: string): string {
@@ -245,7 +219,7 @@ export async function shopEasyPostRates(args: {
   const quotes: RateQuote[] = [...best.entries()].map(([slug, rate]) => {
     const account = moneyCents(rate.rate);
     const published = publishedRateCents(rate);
-    const days = transitDaysFromRate(rate);
+    const days = carrierTransitDays(rate);
     const markupCents = Math.round((account * markup) / 100);
     const carrier = carrierLabel(String(rate.carrier));
     const name = `${carrier} ${serviceLabel(String(rate.service))}`;
