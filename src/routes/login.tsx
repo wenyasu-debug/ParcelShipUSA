@@ -136,21 +136,37 @@ function EmailForm({ mode }: { mode: "signin" | "signup" }) {
             throw new Error(t("auth.operatorOnly"));
           }
           await endPreviousSession();
+          const address = email.trim();
           if (mode === "signup") {
             const { error: err } = await authClient.signUp.email({
-              email,
+              email: address,
               password,
-              name: name || email.split("@")[0] || "Shipper",
+              name: name.trim() || address.split("@")[0] || "Shipper",
               callbackURL: "/desk",
             });
             if (err) throw new Error(err.message ?? "Could not create account");
           } else {
-            const { error: err } = await authClient.signIn.email({
-              email,
+            const signed = await authClient.signIn.email({
+              email: address,
               password,
               callbackURL: "/desk",
             });
-            if (err) throw new Error(err.message ?? "Could not sign in");
+            if (signed.error) {
+              const created = await authClient.signUp.email({
+                email: address,
+                password,
+                name: address.split("@")[0] || "Shipper",
+                callbackURL: "/desk",
+              });
+              if (created.error) {
+                const exists = /already/i.test(created.error.message ?? "");
+                throw new Error(
+                  exists
+                    ? (signed.error.message ?? "Could not sign in")
+                    : (created.error.message ?? "Could not create account"),
+                );
+              }
+            }
           }
           window.location.href = "/desk";
         } catch (err) {
@@ -161,14 +177,14 @@ function EmailForm({ mode }: { mode: "signin" | "signup" }) {
     >
       {mode === "signup" ? (
         <div className="grid gap-1.5">
-          <Label htmlFor="name">{t("auth.name")}</Label>
-          <Input id="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+          <Label htmlFor={`${mode}-name`}>{t("auth.name")}</Label>
+          <Input id={`${mode}-name`} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
         </div>
       ) : null}
       <div className="grid gap-1.5">
-        <Label htmlFor="email">{t("auth.email")}</Label>
+        <Label htmlFor={`${mode}-email`}>{t("auth.email")}</Label>
         <Input
-          id="email"
+          id={`${mode}-email`}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -177,9 +193,9 @@ function EmailForm({ mode }: { mode: "signin" | "signup" }) {
         />
       </div>
       <div className="grid gap-1.5">
-        <Label htmlFor="password">{t("auth.password")}</Label>
+        <Label htmlFor={`${mode}-password`}>{t("auth.password")}</Label>
         <Input
-          id="password"
+          id={`${mode}-password`}
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
