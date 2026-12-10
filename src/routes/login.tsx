@@ -112,32 +112,38 @@ function EmailForm({ mode }: { mode: "signin" | "signup" }) {
       className="grid gap-3"
       onSubmit={async (e) => {
         e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        const person = String(data.get("name") ?? name).trim();
+        const address = String(data.get("email") ?? email).trim();
+        const secret = String(data.get("password") ?? password);
+        setName(person);
+        setEmail(address);
+        setPassword(secret);
         setError(null);
         setPending(true);
         try {
-          if (isOperatorEmail(email)) {
+          if (isOperatorEmail(address)) {
             throw new Error(t("auth.operatorOnly"));
           }
           await endPreviousSession();
-          const address = email.trim();
           if (mode === "signup") {
             const { error: err } = await authClient.signUp.email({
               email: address,
-              password,
-              name: name.trim() || address.split("@")[0] || "Shipper",
+              password: secret,
+              name: person || address.split("@")[0] || "Shipper",
               callbackURL: "/desk",
             });
             if (err) throw new Error(err.message ?? "Could not create account");
           } else {
             const signed = await authClient.signIn.email({
               email: address,
-              password,
+              password: secret,
               callbackURL: "/desk",
             });
             if (signed.error) {
               const created = await authClient.signUp.email({
                 email: address,
-                password,
+                password: secret,
                 name: address.split("@")[0] || "Shipper",
                 callbackURL: "/desk",
               });
@@ -161,17 +167,23 @@ function EmailForm({ mode }: { mode: "signin" | "signup" }) {
       {mode === "signup" ? (
         <div className="grid gap-1.5">
           <Label htmlFor={`${mode}-name`}>{t("auth.name")}</Label>
-          <Input id={`${mode}-name`} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+          <Input id={`${mode}-name`} name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" autoCapitalize="words" />
         </div>
       ) : null}
       <div className="grid gap-1.5">
         <Label htmlFor={`${mode}-email`}>{t("auth.email")}</Label>
         <Input
           id={`${mode}-email`}
+          name="email"
           type="email"
+          inputMode="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="email"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          enterKeyHint="next"
           required
         />
       </div>
@@ -179,10 +191,14 @@ function EmailForm({ mode }: { mode: "signin" | "signup" }) {
         <Label htmlFor={`${mode}-password`}>{t("auth.password")}</Label>
         <Input
           id={`${mode}-password`}
+          name="password"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete={mode === "signup" ? "new-password" : "current-password"}
+          autoCapitalize="none"
+          autoCorrect="off"
+          enterKeyHint="go"
           minLength={8}
           required
         />
@@ -207,8 +223,13 @@ function OperatorSignIn() {
       className="grid gap-3 border-t border-border pt-6"
       onSubmit={async (e) => {
         e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        const address = String(data.get("email") ?? email).trim();
+        const secret = String(data.get("password") ?? password);
+        setEmail(address);
+        setPassword(secret);
         setError(null);
-        if (!isOperatorEmail(email)) {
+        if (!isOperatorEmail(address)) {
           setError(t("auth.operatorOnly"));
           return;
         }
@@ -216,14 +237,14 @@ function OperatorSignIn() {
         try {
           await endPreviousSession();
           const signed = await authClient.signIn.email({
-            email: email.trim(),
-            password,
+            email: address,
+            password: secret,
             callbackURL: "/desk",
           });
           if (signed.error) {
             const created = await authClient.signUp.email({
-              email: email.trim(),
-              password,
+              email: address,
+              password: secret,
               name: "Operator",
               callbackURL: "/desk",
             });
@@ -248,10 +269,15 @@ function OperatorSignIn() {
         <Label htmlFor="operator-email">{t("auth.operatorEmail")}</Label>
         <Input
           id="operator-email"
+          name="email"
           type="email"
+          inputMode="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           required
         />
       </div>
@@ -259,10 +285,14 @@ function OperatorSignIn() {
         <Label htmlFor="operator-password">{t("auth.password")}</Label>
         <Input
           id="operator-password"
+          name="password"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="current-password"
+          autoCapitalize="none"
+          autoCorrect="off"
+          enterKeyHint="go"
           minLength={8}
           required
         />
