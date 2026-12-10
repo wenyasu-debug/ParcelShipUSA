@@ -17,6 +17,11 @@ function Login() {
   const { t } = useI18n();
   const freshSignIn = useRef(signedOutToHome());
   const [ready, setReady] = useState(!freshSignIn.current);
+  const [resetToken, setResetToken] = useState<string | null>(null);
+
+  useEffect(() => {
+    setResetToken(new URLSearchParams(window.location.search).get("token"));
+  }, []);
 
   useEffect(() => {
     if (!freshSignIn.current) return;
@@ -72,7 +77,10 @@ function Login() {
 
           {authEnabled ? (
             <div className="mt-6 grid gap-6">
-              <Tabs defaultValue="signin">
+              {resetToken ? (
+                <ResetPasswordForm token={resetToken} />
+              ) : (
+                <Tabs defaultValue="signin">
                 <TabsList className="w-full">
                   <TabsTrigger value="signin" className="flex-1">
                     {t("auth.signIn")}
@@ -88,6 +96,7 @@ function Login() {
                   <EmailForm mode="signup" />
                 </TabsContent>
               </Tabs>
+              )}
               <OperatorSignIn />
             </div>
           ) : (
@@ -106,6 +115,70 @@ function EmailForm({ mode }: { mode: "signin" | "signup" }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [forgot, setForgot] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  if (mode === "signin" && forgot) {
+    return (
+      <form
+        className="grid gap-3"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          const address = String(data.get("email") ?? email).trim();
+          setEmail(address);
+          setError(null);
+          setPending(true);
+          try {
+            const { error: err } = await authClient.requestPasswordReset({
+              email: address,
+              redirectTo: `${window.location.origin}/login`,
+            });
+            if (err) throw new Error(err.message ?? "Could not send the reset email");
+            setSent(true);
+          } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not send the reset email");
+          } finally {
+            setPending(false);
+          }
+        }}
+      >
+        <p className="text-sm text-muted-foreground">{t("auth.forgotLead")}</p>
+        <div className="grid gap-1.5">
+          <Label htmlFor="forgot-email">{t("auth.email")}</Label>
+          <Input
+            id="forgot-email"
+            name="email"
+            type="email"
+            inputMode="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            required
+          />
+        </div>
+        {sent ? <p className="text-sm text-muted-foreground">{t("auth.forgotSent")}</p> : null}
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        <Button type="submit" disabled={pending || sent}>
+          {pending ? t("auth.wait") : t("auth.forgotSend")}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            setForgot(false);
+            setSent(false);
+            setError(null);
+          }}
+        >
+          {t("auth.forgotBack")}
+        </Button>
+      </form>
+    );
+  }
 
   return (
     <form
@@ -207,6 +280,92 @@ function EmailForm({ mode }: { mode: "signin" | "signup" }) {
       <Button type="submit" disabled={pending}>
         {pending ? t("auth.wait") : mode === "signup" ? t("auth.signUp") : t("auth.signIn")}
       </Button>
+      {mode === "signin" ? (
+        <Button type="button" variant="ghost" onClick={() => setForgot(true)}>
+          {t("auth.forgot")}
+        </Button>
+      ) : null}
+    </form>
+  );
+}
+
+function ResetPasswordForm({ token }: { token: string }) {
+  const { t } = useI18n();
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [done, setDone] = useState(false);
+
+  return (
+    <form
+      className="grid gap-3"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        const next = String(data.get("password") ?? password);
+        const again = String(data.get("confirm") ?? confirm);
+        setPassword(next);
+        setConfirm(again);
+        setError(null);
+        if (next !== again) {
+          setError(t("auth.resetMismatch"));
+          return;
+        }
+        setPending(true);
+        try {
+          const { error: err } = await authClient.resetPassword({ newPassword: next, token });
+          if (err) throw new Error(err.message ?? t("auth.resetMissing"));
+          setDone(true);
+          window.history.replaceState({}, "", "/login");
+        } catch (err) {
+          setError(err instanceof Error ? err.message : t("auth.resetMissing"));
+          setPending(false);
+        }
+      }}
+    >
+      <div>
+        <h3 className="font-display text-lg font-medium">{t("auth.resetTitle")}</h3>
+        <p className="mt-1 text-sm text-muted-foreground">{t("auth.resetLead")}</p>
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="reset-password">{t("auth.resetNew")}</Label>
+        <Input
+          id="reset-password"
+          name="password"
+          type="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          autoComplete="new-password"
+          autoCapitalize="none"
+          minLength={8}
+          required
+        />
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor="reset-confirm">{t("auth.resetConfirm")}</Label>
+        <Input
+          id="reset-confirm"
+          name="confirm"
+          type="password"
+          value={confirm}
+          onChange={(e) => setConfirm(e.target.value)}
+          autoComplete="new-password"
+          autoCapitalize="none"
+          minLength={8}
+          required
+        />
+      </div>
+      {done ? <p className="text-sm text-muted-foreground">{t("auth.resetDone")}</p> : null}
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      <Button type="submit" disabled={pending || done}>
+        {pending ? t("auth.wait") : t("auth.resetButton")}
+      </Button>
+      {done ? (
+        <Button type="button" variant="outline" onClick={() => window.location.assign("/login")}>
+          {t("auth.signIn")}
+        </Button>
+      ) : null}
     </form>
   );
 }
