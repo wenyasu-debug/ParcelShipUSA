@@ -11,7 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { formatCents, formatWeight } from "@/lib/format";
 import { releaseOnWeeklyAccount } from "@/lib/server/billing";
-import { cancelPaypalCheckout, getPaypalPayee, startPaypalCheckout } from "@/lib/server/paypal";
+import { cancelPaypalCheckout, confirmPaypalCheckout, getPaypalPayee, startPaypalCheckout } from "@/lib/server/paypal";
 import { paypalCheckoutUrl } from "@/lib/shipping/paypal";
 import { getMyProfile } from "@/lib/server/profile";
 import { listCart, removeShipment, updateShipmentService } from "@/lib/server/shipments";
@@ -69,10 +69,22 @@ function Cart() {
     const q = new URLSearchParams(window.location.search);
     const flag = q.get("paypal");
     const orderId = Number(q.get("order"));
-    if (flag === "return") {
-      setPaypalNote(
-        "PayPal sent you back. Labels stay locked until that payment is confirmed on the PayPal account.",
-      );
+    if (flag === "return" && Number.isFinite(orderId) && orderId > 0) {
+      setPaypalNote("PayPal payment received. Releasing the carrier label…");
+      void confirmPaypalCheckout({ data: { orderId } })
+        .then(async (res) => {
+          await refresh();
+          await qc.invalidateQueries({ queryKey: ["orders"] });
+          await qc.invalidateQueries({ queryKey: ["labels"] });
+          if (res.labelErrors.length > 0) {
+            setPaypalNote(res.labelErrors.map((e) => e.reason).join(" "));
+            return;
+          }
+          void navigate({ to: "/print/$orderId", params: { orderId: String(orderId) } });
+        })
+        .catch((err) => {
+          setPaypalNote(err instanceof Error ? err.message : "PayPal payment could not release the label.");
+        });
     }
     if (flag === "cancel" && Number.isFinite(orderId) && orderId > 0) {
       void cancelPaypalCheckout({ data: orderId }).then(async () => {

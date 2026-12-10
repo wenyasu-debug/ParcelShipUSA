@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -9,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { formatCents, formatDate } from "@/lib/format";
 import { formatTracking } from "@/lib/shipping/label";
 import { retryLabel } from "@/lib/server/checkout";
+import { releasePendingPaypalLabels } from "@/lib/server/paypal";
 import { listShipments } from "@/lib/server/shipments";
 import { useI18n } from "@/lib/i18n";
 
@@ -21,6 +23,22 @@ function Labels() {
     queryKey: ["labels"],
     queryFn: () => listShipments({ data: { status: ["labeled", "paid"] } }),
   });
+  useEffect(() => {
+    let cancel = false;
+    void releasePendingPaypalLabels()
+      .then(async (res) => {
+        if (cancel || res.orders.length === 0) return;
+        await qc.invalidateQueries({ queryKey: ["labels"] });
+        await qc.invalidateQueries({ queryKey: ["desk-summary"] });
+        const failed = res.orders.flatMap((o) => o.labelErrors);
+        if (failed.length > 0) toast.error(failed[0]?.reason ?? "Carrier label was not released");
+        else toast.success("PayPal payment confirmed. Label released.");
+      })
+      .catch(() => undefined);
+    return () => {
+      cancel = true;
+    };
+  }, [qc]);
   const items = q.data ?? [];
   const retryMut = useMutation({
     mutationFn: (id: number) => retryLabel({ data: id }),

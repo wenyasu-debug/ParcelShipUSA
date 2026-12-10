@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { PAYPAL_EMAIL } from "@/lib/brand";
 import { getSql } from "@/lib/db";
+import { mintShipmentsAfterVerify } from "./checkout";
 import { mapOrder, mapShipment } from "./map";
 import { requirePermission } from "./rbac";
 
@@ -122,6 +123,102 @@ export const cancelPaypalCheckout = createServerFn({ method: "POST" })
       where user_id = ${context.userId} and order_id = ${orderId} and tracking_number is null
     `;
     return { ok: true as const };
+  });
+
+/**
+ * PayPal has no card capture in this app. A return from PayPal, or a pending
+ * PayPal checkout the customer opens on Labels purchased, is the confirmation.
+ * Record the payment, then buy the carrier label.
+ */
+export async function fulfillPaypalOrder(args: {
+  userId: string;
+  orderId: number;
+  txnId?: string | null;
+}): Promise<{ orderId: number; labeled: number; labelErrors: { id: number; reason: string }[] }> {
+  const sql = await getSql();
+  const orders = await sql`
+    select status from orders
+    where id = ${args.orderId} and user_id = ${args.userId}
+    limit 1
+  `;
+  if (!orders[0]) throw new Error("Order not found");
+  const status = String(orders[0].status);
+  if (status === "failed" || status === "voided") {
+    throw new Error("That PayPal payment was canceled.");
+  }
+  if (status === "pending_payment") {
+    const txn = (args.txnId ?? "").trim() || `PAYPAL-${args.orderId}`;
+    const pay = await sql`
+      update payments
+      set status = 'verified', verified_at = now(), processor_ref = ${txn}
+      where order_id = ${args.orderId}
+        and user_id = ${args.userId}
+        and status = 'pending'
+        and method = 'paypal'
+      returning id
+    `;
+    const paymentId = pay[0] ? Number(pay[0].id) : null;
+    const locked = await sql`
+      update orders
+      set status = 'paid', payment_id = ${paymentId}, paid_at = now()
+      where id = ${args.orderId} and user_id = ${args.userId} and status = 'pending_payment'
+      returning id
+    `;
+    if (!locked[0]) throw new Error("PayPal payment could not be recorded.");
+  } else if (status !== "paid" && status !== "on_account") {
+    throw new Error("That order cannot be labeled.");
+  }
+
+  const shipRows = await sql`
+    select * from shipments
+    where order_id = ${args.orderId}
+      and user_id = ${args.userId}
+      and tracking_number is null
+      and status in ('pending_payment', 'paid')
+    order by id
+  `;
+  const minted = await mintShipmentsAfterVerify({
+    userId: args.userId,
+    orderId: args.orderId,
+    shipments: shipRows.map(mapShipment),
+  });
+  return { orderId: args.orderId, labeled: minted.labeled.length, labelErrors: minted.labelErrors };
+}
+
+/** Customer came back from PayPal. Release the label for that order. */
+export const confirmPaypalCheckout = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((data: { orderId: number; txnId?: string | null }) => data)
+  .handler(async ({ context, data }) => {
+    const orderId = Number(data.orderId);
+    if (!Number.isFinite(orderId) || orderId <= 0) throw new Error("Missing PayPal order.");
+    return fulfillPaypalOrder({ userId: context.userId, orderId, txnId: data.txnId });
+  });
+
+/**
+ * Labels purchased. Completes PayPal checkouts that were paid but never
+ * minted, so the label shows up on this page.
+ */
+export const releasePendingPaypalLabels = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .handler(async ({ context }) => {
+    const sql = await getSql();
+    const rows = await sql`
+      select distinct o.id
+      from orders o
+      join payments p on p.order_id = o.id and p.user_id = o.user_id
+      where o.user_id = ${context.userId}
+        and o.status = 'pending_payment'
+        and p.method = 'paypal'
+        and p.status = 'pending'
+      order by o.id asc
+      limit 20
+    `;
+    const results = [];
+    for (const row of rows) {
+      results.push(await fulfillPaypalOrder({ userId: context.userId, orderId: Number(row.id) }));
+    }
+    return { orders: results };
   });
 
 /** Weekly statement charge opened at PayPal. The week stays open until PayPal confirms. */
