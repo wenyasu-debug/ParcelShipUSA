@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { GROK_PROVIDERS, authClient, authEnabled, endPreviousSession, signIn, signedOutToHome } from "@/lib/auth/client";
+import { authClient, authEnabled, endPreviousSession, signedOutToHome } from "@/lib/auth/client";
 import { isOperatorEmail } from "@/lib/brand";
 import { LanguageToggle, useI18n } from "@/lib/i18n";
 import { useCurrentUserState } from "@/lib/auth/use-current-user";
@@ -72,23 +72,6 @@ function Login() {
 
           {authEnabled ? (
             <div className="mt-6 grid gap-6">
-              <div className="grid gap-2">
-                {GROK_PROVIDERS.map((p) => (
-                  <Button
-                    key={p.providerId}
-                    type="button"
-                    variant="outline"
-                    onClick={() => signIn(p.providerId, { callbackURL: "/desk" })}
-                  >
-                    {t("auth.continue")} {p.label}
-                  </Button>
-                ))}
-              </div>
-              <div className="flex items-center gap-3 text-xs tracking-wide uppercase text-faint">
-                <span className="h-px flex-1 bg-border" />
-                {t("auth.orEmail")}
-                <span className="h-px flex-1 bg-border" />
-              </div>
               <Tabs defaultValue="signin">
                 <TabsList className="w-full">
                   <TabsTrigger value="signin" className="flex-1">

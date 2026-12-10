@@ -69,7 +69,7 @@ const STRINGS = {
     "login.aside":
       "Parcelship USA. Sign in to quote UPS, FedEx, USPS, and more, and print labels after the charge clears.",
     "login.foot": "Labels are never generated before payment.",
-    "login.lead": "Use Google, X, or an email and password.",
+    "login.lead": "Sign in with your email and password.",
     "desk.kicker": "Desk",
     "desk.fallback": "Your shipping desk",
     "desk.afterPay": "Labels print after payment verifies",
@@ -251,7 +251,7 @@ const STRINGS = {
     "login.title": "給寄件人用的工作台。",
     "login.aside": "Parcelship USA。登入後可向 UPS、FedEx、USPS 等詢價，並在扣款完成後列印標籤。",
     "login.foot": "付款完成前不會產生標籤。",
-    "login.lead": "使用 Google、X，或電子郵件與密碼。",
+    "login.lead": "使用電子郵件與密碼登入。",
     "desk.kicker": "工作台",
     "desk.fallback": "您的寄件工作台",
     "desk.afterPay": "付款驗證後才會列印標籤",
