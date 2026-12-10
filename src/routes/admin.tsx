@@ -118,7 +118,7 @@ function Admin() {
 
       <Card className="max-w-md">
         <CardHeader>
-          <CardTitle>PayPal for credit charges</CardTitle>
+          <CardTitle>PayPal account</CardTitle>
         </CardHeader>
         <CardContent>
           <form

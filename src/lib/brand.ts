@@ -8,7 +8,7 @@ export const CONTACT_EMAIL = "info@parcelshipusa.com";
 export const CONTACT_CITY = "Brea";
 export const CONTACT_STATE = "California";
 
-/** PayPal account that receives customer credit charges. */
+/** PayPal account that receives customer payments. */
 export const PAYPAL_EMAIL = "emgwys@enhancedmerchandise.com";
 
 /** The only account that receives the operator role. */

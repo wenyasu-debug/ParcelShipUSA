@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select } from "@/components/ui/select";
 import { formatCents, formatWeight } from "@/lib/format";
-import { checkoutAndPay } from "@/lib/server/checkout";
 import { releaseOnWeeklyAccount } from "@/lib/server/billing";
 import { cancelPaypalCheckout, getPaypalPayee, startPaypalCheckout } from "@/lib/server/paypal";
 import { paypalCheckoutUrl } from "@/lib/shipping/paypal";
@@ -48,36 +47,6 @@ function Cart() {
     await qc.invalidateQueries({ queryKey: ["cart"] });
     await qc.invalidateQueries({ queryKey: ["desk-summary"] });
   };
-
-  const payMut = useMutation({
-    mutationFn: (payload: {
-      pan: string;
-      expMonth: number;
-      expYear: number;
-      cvc: string;
-      billingPostal: string;
-      nameOnCard: string;
-    }) =>
-      checkoutAndPay({
-        data: {
-          shipmentIds: items.map((i) => i.id),
-          ...payload,
-        },
-      }),
-    onSuccess: async (res) => {
-      if (!res.ok) {
-        setError(res.reason);
-        await refresh();
-        return;
-      }
-      await refresh();
-      await qc.invalidateQueries({ queryKey: ["orders"] });
-      await qc.invalidateQueries({ queryKey: ["labels"] });
-      toast.success("Payment verified. Labels are ready.");
-      void navigate({ to: "/print/$orderId", params: { orderId: String(res.order.id) } });
-    },
-    onError: (err) => setError(err instanceof Error ? err.message : "Payment failed"),
-  });
 
   const paypalMut = useMutation({
     mutationFn: () => startPaypalCheckout({ data: { shipmentIds: items.map((i) => i.id) } }),
@@ -246,16 +215,12 @@ function Cart() {
               ) : (
                 <PaymentForm
                   amountCents={total}
-                  submitting={payMut.isPending || paypalMut.isPending}
+                  submitting={paypalMut.isPending}
                   error={error}
                   paypalEmail={payee.data?.email}
                   onPaypal={() => {
                     setError(null);
                     paypalMut.mutate();
-                  }}
-                  onPay={(payload) => {
-                    setError(null);
-                    payMut.mutate(payload);
                   }}
                 />
               )}

@@ -1,7 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
 import { AuthGate } from "@/components/auth-gate";
 import { PaymentForm } from "@/components/payment-form";
@@ -9,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCents, formatDate } from "@/lib/format";
-import { listStatements, settleWeeklyStatement } from "@/lib/server/billing";
+import { listStatements } from "@/lib/server/billing";
 import { getPaypalPayee, startPaypalStatement } from "@/lib/server/paypal";
 import { paypalCheckoutUrl } from "@/lib/shipping/paypal";
 import { getMyProfile } from "@/lib/server/profile";
@@ -29,7 +28,6 @@ function BillingPage() {
 
 function Billing() {
   const { t } = useI18n();
-  const qc = useQueryClient();
   const me = useQuery({ queryKey: ["profile"], queryFn: () => getMyProfile() });
   const list = useQuery({ queryKey: ["statements"], queryFn: () => listStatements() });
   const payee = useQuery({ queryKey: ["paypal-payee"], queryFn: () => getPaypalPayee() });
@@ -38,30 +36,6 @@ function Billing() {
   const statements = list.data ?? [];
   const open = statements.filter((s) => s.status === "open" && s.totalCents > 0);
   const weekly = me.data?.billingLevel === "weekly";
-
-  const payMut = useMutation({
-    mutationFn: (payload: {
-      statementId: number;
-      pan: string;
-      expMonth: number;
-      expYear: number;
-      cvc: string;
-      billingPostal: string;
-      nameOnCard: string;
-    }) => settleWeeklyStatement({ data: payload }),
-    onSuccess: async (res) => {
-      if (!res.ok) {
-        setError(res.reason);
-        return;
-      }
-      setPayingId(null);
-      setError(null);
-      await qc.invalidateQueries({ queryKey: ["statements"] });
-      await qc.invalidateQueries({ queryKey: ["orders"] });
-      toast.success(`Statement paid · ${res.brand} •••• ${res.last4}`);
-    },
-    onError: (err) => setError(err instanceof Error ? err.message : "Payment failed"),
-  });
 
   const paypalMut = useMutation({
     mutationFn: (statementId: number) => startPaypalStatement({ data: { statementId } }),
@@ -161,14 +135,13 @@ function Billing() {
                   {payingId === s.id ? (
                     <PaymentForm
                       amountCents={s.totalCents}
-                      submitting={payMut.isPending || paypalMut.isPending}
+                      submitting={paypalMut.isPending}
                       error={error}
                       paypalEmail={payee.data?.email}
                       onPaypal={() => {
                         setError(null);
                         paypalMut.mutate(s.id);
                       }}
-                      onPay={(payload) => payMut.mutate({ statementId: s.id, ...payload })}
                     />
                   ) : null}
                 </CardContent>

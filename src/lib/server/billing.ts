@@ -1,8 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
-import { chargeCard } from "@/lib/shipping/processor";
-import { mintShipmentsAfterVerify, type PayInput } from "./checkout";
+import { mintShipmentsAfterVerify } from "./checkout";
 import { mapOrder, mapShipment } from "./map";
 
 export type StatementView = {
@@ -241,75 +240,7 @@ export const listStatements = createServerFn({ method: "GET" })
 
 export const settleWeeklyStatement = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
-  .validator(
-    (data: { statementId: number } & Omit<PayInput, "shipmentIds">) => data,
-  )
-  .handler(async ({ context, data }) => {
-    const sql = await getSql();
-    const statements = await sql`
-      select * from statements
-      where id = ${data.statementId} and user_id = ${context.userId} and status = 'open'
-      limit 1
-    `;
-    if (!statements[0]) throw new Error("That statement is not open.");
-    await refreshStatement(data.statementId);
-    const orders = await sql`
-      select * from orders
-      where statement_id = ${data.statementId}
-        and user_id = ${context.userId}
-        and status = 'on_account'
-      order by id asc
-    `;
-    if (orders.length === 0) throw new Error("Nothing to bill on this statement.");
-    const total = orders.reduce((sum, row) => sum + Number(row.total_cents ?? 0), 0);
-    if (total <= 0) throw new Error("Statement total is zero.");
-
-    const charge = chargeCard({
-      pan: data.pan,
-      expMonth: data.expMonth,
-      expYear: data.expYear,
-      cvc: data.cvc,
-      amountCents: total,
-      postalCode: data.billingPostal,
-    });
-    if (!charge.ok || charge.status !== "verified") {
-      const reason = !charge.ok ? charge.reason : "Payment could not be verified.";
-      return { ok: false as const, reason };
-    }
-
-    const pay = await sql`
-      insert into payments (
-        user_id, order_id, amount_cents, status, method, card_last4, card_brand,
-        processor_ref, verified_at
-      ) values (
-        ${context.userId}, ${Number(orders[0]!.id)}, ${total}, 'verified', 'card',
-        ${charge.last4}, ${charge.brand}, ${charge.processorRef}, now()
-      ) returning id
-    `;
-    const paymentId = Number(pay[0]!.id);
-    await sql`
-      update orders
-      set status = 'paid',
-          paid_at = now(),
-          settled_at = now(),
-          payment_id = ${paymentId}
-      where statement_id = ${data.statementId}
-        and user_id = ${context.userId}
-        and status = 'on_account'
-    `;
-    await sql`
-      update statements
-      set status = 'paid',
-          total_cents = ${total},
-          paid_at = now(),
-          payment_id = ${paymentId}
-      where id = ${data.statementId} and user_id = ${context.userId} and status = 'open'
-    `;
-    return {
-      ok: true as const,
-      totalCents: total,
-      last4: charge.last4,
-      brand: charge.brand,
-      orderCount: orders.length,
-    };
+  .validator((data: { statementId: number }) => data)
+  .handler(async () => {
+    throw new Error("Card payment is turned off. Pay the statement with PayPal.");
   });
