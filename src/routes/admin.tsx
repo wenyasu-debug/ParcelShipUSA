@@ -21,6 +21,8 @@ import {
 import { Select } from "@/components/ui/select";
 import { formatCents } from "@/lib/format";
 import type { BillingLevel } from "@/lib/shipping/types";
+import { getPaypalPayee, savePaypalPayee } from "@/lib/server/paypal";
+import { PAYPAL_EMAIL } from "@/lib/brand";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/admin")({ component: AdminPage });
@@ -46,12 +48,18 @@ function Admin() {
   });
   const [defaultMarkup, setDefault] = useState("");
   const [defaultReady, setDefaultReady] = useState(false);
+  const [paypalEmail, setPaypalEmail] = useState(PAYPAL_EMAIL);
+  const payee = useQuery({ queryKey: ["paypal-payee"], queryFn: () => getPaypalPayee() });
 
   useEffect(() => {
     if (defaultReady || !list.data) return;
     setDefault(String(list.data.defaultMarkupPercent ?? 15));
     setDefaultReady(true);
   }, [defaultReady, list.data]);
+
+  useEffect(() => {
+    if (payee.data?.email) setPaypalEmail(payee.data.email);
+  }, [payee.data?.email]);
 
   const customers = list.data?.customers ?? [];
 
@@ -104,6 +112,43 @@ function Admin() {
           </form>
           <p className="mt-3 text-xs text-muted-foreground">
             Starts at 15%. Saving this does not change customers who already have a rate.
+          </p>
+        </CardContent>
+      </Card>
+
+      <Card className="max-w-md">
+        <CardHeader>
+          <CardTitle>PayPal for credit charges</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <form
+            className="grid gap-2"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              try {
+                const saved = await savePaypalPayee({ data: { email: paypalEmail } });
+                setPaypalEmail(saved.email);
+                await qc.invalidateQueries({ queryKey: ["paypal-payee"] });
+                toast.success("PayPal account saved");
+              } catch (err) {
+                toast.error(err instanceof Error ? err.message : "Could not save PayPal");
+              }
+            }}
+          >
+            <Label htmlFor="paypal">PayPal email</Label>
+            <Input
+              id="paypal"
+              type="email"
+              value={paypalEmail}
+              onChange={(e) => setPaypalEmail(e.target.value)}
+            />
+            <Button type="submit" className="w-fit">
+              Save
+            </Button>
+          </form>
+          <p className="mt-3 text-xs text-muted-foreground">
+            Cart and weekly statement charges are sent to this PayPal account. Labels stay locked
+            until PayPal confirms the payment.
           </p>
         </CardContent>
       </Card>

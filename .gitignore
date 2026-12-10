@@ -1,8 +1,1 @@
-node_modules
-.output
-dist
-.env
-.env.*
-*.log
-.DS_Store
-.grok/
+.grok/ups.local.json

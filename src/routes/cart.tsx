@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
 import { AuthGate } from "@/components/auth-gate";
@@ -12,6 +12,8 @@ import { Select } from "@/components/ui/select";
 import { formatCents, formatWeight } from "@/lib/format";
 import { checkoutAndPay } from "@/lib/server/checkout";
 import { releaseOnWeeklyAccount } from "@/lib/server/billing";
+import { cancelPaypalCheckout, getPaypalPayee, startPaypalCheckout } from "@/lib/server/paypal";
+import { paypalCheckoutUrl } from "@/lib/shipping/paypal";
 import { getMyProfile } from "@/lib/server/profile";
 import { listCart, removeShipment, updateShipmentService } from "@/lib/server/shipments";
 import { SERVICE_CODES, SERVICE_META } from "@/lib/shipping/types";
@@ -34,7 +36,9 @@ function Cart() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [error, setError] = useState<string | null>(null);
+  const [paypalNote, setPaypalNote] = useState<string | null>(null);
   const cart = useQuery({ queryKey: ["cart"], queryFn: () => listCart() });
+  const payee = useQuery({ queryKey: ["paypal-payee"], queryFn: () => getPaypalPayee() });
   const me = useQuery({ queryKey: ["profile"], queryFn: () => getMyProfile() });
   const weekly = me.data?.billingLevel === "weekly";
   const items = cart.data ?? [];
@@ -74,6 +78,42 @@ function Cart() {
     },
     onError: (err) => setError(err instanceof Error ? err.message : "Payment failed"),
   });
+
+  const paypalMut = useMutation({
+    mutationFn: () => startPaypalCheckout({ data: { shipmentIds: items.map((i) => i.id) } }),
+    onSuccess: async (res) => {
+      const origin = window.location.origin;
+      const url = paypalCheckoutUrl({
+        email: res.email,
+        amountCents: res.amountCents,
+        itemName: `Parcelship USA labels (${res.shipmentCount})`,
+        custom: String(res.orderId),
+        returnUrl: `${origin}/cart?paypal=return&order=${res.orderId}`,
+        cancelUrl: `${origin}/cart?paypal=cancel&order=${res.orderId}`,
+      });
+      window.location.assign(url);
+    },
+    onError: (err) => setError(err instanceof Error ? err.message : "PayPal could not open"),
+  });
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    const flag = q.get("paypal");
+    const orderId = Number(q.get("order"));
+    if (flag === "return") {
+      setPaypalNote(
+        "PayPal sent you back. Labels stay locked until that payment is confirmed on the PayPal account.",
+      );
+    }
+    if (flag === "cancel" && Number.isFinite(orderId) && orderId > 0) {
+      void cancelPaypalCheckout({ data: orderId }).then(async () => {
+        setPaypalNote("PayPal payment was canceled. Nothing was charged and no label was printed.");
+        await refresh();
+      });
+    }
+    // Restore the cart once if PayPal sent the customer back.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const releaseMut = useMutation({
     mutationFn: () =>
@@ -178,6 +218,9 @@ function Cart() {
               </div>
             </CardHeader>
             <CardContent>
+              {paypalNote ? (
+                <p className="mb-4 rounded-md bg-secondary px-3 py-2 text-sm">{paypalNote}</p>
+              ) : null}
               {me.isPending ? null : weekly ? (
                 <div className="grid gap-4">
                   <p className="text-sm text-muted-foreground">
@@ -203,8 +246,13 @@ function Cart() {
               ) : (
                 <PaymentForm
                   amountCents={total}
-                  submitting={payMut.isPending}
+                  submitting={payMut.isPending || paypalMut.isPending}
                   error={error}
+                  paypalEmail={payee.data?.email}
+                  onPaypal={() => {
+                    setError(null);
+                    paypalMut.mutate();
+                  }}
                   onPay={(payload) => {
                     setError(null);
                     payMut.mutate(payload);

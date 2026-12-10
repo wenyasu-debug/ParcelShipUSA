@@ -69,6 +69,7 @@ test("app migrations are globbed and the auth source stays beside them", () => {
       "0006_label_templates.sql",
       "0007_weekly_billing.sql",
       "0008_stores.sql",
+      "0009_paypal.sql",
     ],
   );
   assert.ok(readdirSync(join(migrationsDir, "auth")).includes("0001_auth.sql"));

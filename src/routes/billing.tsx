@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatCents, formatDate } from "@/lib/format";
 import { listStatements, settleWeeklyStatement } from "@/lib/server/billing";
+import { getPaypalPayee, startPaypalStatement } from "@/lib/server/paypal";
+import { paypalCheckoutUrl } from "@/lib/shipping/paypal";
 import { getMyProfile } from "@/lib/server/profile";
 import { useI18n } from "@/lib/i18n";
 
@@ -30,6 +32,7 @@ function Billing() {
   const qc = useQueryClient();
   const me = useQuery({ queryKey: ["profile"], queryFn: () => getMyProfile() });
   const list = useQuery({ queryKey: ["statements"], queryFn: () => listStatements() });
+  const payee = useQuery({ queryKey: ["paypal-payee"], queryFn: () => getPaypalPayee() });
   const [payingId, setPayingId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const statements = list.data ?? [];
@@ -58,6 +61,24 @@ function Billing() {
       toast.success(`Statement paid · ${res.brand} •••• ${res.last4}`);
     },
     onError: (err) => setError(err instanceof Error ? err.message : "Payment failed"),
+  });
+
+  const paypalMut = useMutation({
+    mutationFn: (statementId: number) => startPaypalStatement({ data: { statementId } }),
+    onSuccess: (res) => {
+      const origin = window.location.origin;
+      window.location.assign(
+        paypalCheckoutUrl({
+          email: res.email,
+          amountCents: res.amountCents,
+          itemName: `Parcelship USA weekly statement ${res.statementId}`,
+          custom: `statement-${res.statementId}`,
+          returnUrl: `${origin}/billing?paypal=return`,
+          cancelUrl: `${origin}/billing?paypal=cancel`,
+        }),
+      );
+    },
+    onError: (err) => setError(err instanceof Error ? err.message : "PayPal could not open"),
   });
 
   return (
@@ -140,8 +161,13 @@ function Billing() {
                   {payingId === s.id ? (
                     <PaymentForm
                       amountCents={s.totalCents}
-                      submitting={payMut.isPending}
+                      submitting={payMut.isPending || paypalMut.isPending}
                       error={error}
+                      paypalEmail={payee.data?.email}
+                      onPaypal={() => {
+                        setError(null);
+                        paypalMut.mutate(s.id);
+                      }}
                       onPay={(payload) => payMut.mutate({ statementId: s.id, ...payload })}
                     />
                   ) : null}

@@ -4,6 +4,7 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { cardBrand, luhnOk } from "@/lib/shipping/processor";
 import { formatCents } from "@/lib/format";
+import { PAYPAL_EMAIL } from "@/lib/brand";
 
 export type CardDraft = {
   nameOnCard: string;
@@ -36,11 +37,15 @@ export function PaymentForm({
   amountCents,
   submitting,
   error,
+  paypalEmail,
+  onPaypal,
   onPay,
 }: {
   amountCents: number;
   submitting: boolean;
   error: string | null;
+  paypalEmail?: string | null;
+  onPaypal?: () => void;
   onPay: (payload: {
     pan: string;
     expMonth: number;
@@ -64,6 +69,8 @@ export function PaymentForm({
     );
   }, [card, panDigits, exp]);
 
+  const payee = (paypalEmail ?? "").trim() || PAYPAL_EMAIL;
+
   return (
     <form
       className="grid gap-4"
@@ -86,9 +93,20 @@ export function PaymentForm({
           {formatCents(amountCents)}
         </div>
         <div className="mt-1 text-xs text-paper/70">
-          Labels generate only after this payment verifies.
+          Paid to PayPal {payee}. Labels generate only after PayPal confirms the payment.
         </div>
       </div>
+
+      {onPaypal ? (
+        <Button type="button" size="lg" disabled={submitting || amountCents <= 0} onClick={onPaypal}>
+          {submitting ? "Opening PayPal…" : `Pay ${formatCents(amountCents)} with PayPal`}
+        </Button>
+      ) : null}
+
+      <p className="text-xs text-muted-foreground">
+        Credit charges are assigned to {payee}. The card form below is only for a desk test and
+        does not send money to PayPal.
+      </p>
 
       <div className="grid gap-1.5">
         <Label htmlFor="cc-name">Name on card</Label>
