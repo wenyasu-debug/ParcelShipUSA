@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import type { AddressInput, PackageInput, RateMode, RateQuote } from "@/lib/shipping/types";
-import { quoteRates, zipPlace } from "@/lib/shipping/engine";
+import { quoteRates, resolveZipPlace } from "@/lib/shipping/engine";
 import { shopEasyPostRates } from "@/lib/shipping/easypost";
 import { getSql } from "@/lib/db";
 import { loadEasyPostCredentials } from "./ups";
@@ -56,8 +56,10 @@ export const samplePackageRates = createServerFn({ method: "POST" })
     if (fromZip.length !== 5 || toZip.length !== 5) {
       throw new Error("Enter a 5-digit from ZIP and to ZIP.");
     }
-    const fromPlace = zipPlace(fromZip);
-    const toPlace = zipPlace(toZip);
+    const [fromPlace, toPlace] = await Promise.all([
+      resolveZipPlace(fromZip),
+      resolveZipPlace(toZip),
+    ]);
     const state = (value: string) => value.trim().toUpperCase().slice(0, 2);
     const fromState = state(fromPlace.state);
     const toState = state(toPlace.state);

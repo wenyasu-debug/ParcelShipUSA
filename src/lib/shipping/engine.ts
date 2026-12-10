@@ -109,6 +109,47 @@ export function zipPlace(zip: string): { city: string; state: string } {
   return band ? { city: band.city, state: band.state } : { city: "Kansas City", state: "KS" };
 }
 
+type ZipPlace = { city: string; state: string };
+
+const zipPlaceCache = new Map<string, ZipPlace>();
+
+/** City and state from a Zippopotam.us payload. Null when the body has no place. */
+export function placeFromZippopotam(body: unknown): ZipPlace | null {
+  const places = (body as { places?: { "place name"?: string; "state abbreviation"?: string }[] } | null)
+    ?.places;
+  const place = places?.[0];
+  const city = place?.["place name"]?.trim();
+  const state = place?.["state abbreviation"]?.trim().toUpperCase();
+  if (!city || !state || state.length !== 2) return null;
+  return { city, state };
+}
+
+/**
+ * City that actually belongs to the ZIP. The prefix bands in `zipPlace` are only
+ * a fallback: they call 95014 Los Angeles, and UPS then omits transit time.
+ */
+export async function resolveZipPlace(zip: string): Promise<ZipPlace> {
+  const code = normalizePostal(zip);
+  if (code.length !== 5) return zipPlace(code);
+  const cached = zipPlaceCache.get(code);
+  if (cached) return cached;
+  try {
+    const res = await fetch(`https://api.zippopotam.us/us/${code}`, {
+      signal: AbortSignal.timeout(4000),
+    });
+    if (res.ok) {
+      const found = placeFromZippopotam(await res.json());
+      if (found) {
+        zipPlaceCache.set(code, found);
+        return found;
+      }
+    }
+  } catch {
+    // Offline or the lookup is down — the coarse band is still a city string.
+  }
+  return zipPlace(code);
+}
+
 export function zipToLatLng(zip: string): LatLng {
   const n = parseInt(normalizePostal(zip).slice(0, 3), 10);
   if (!Number.isFinite(n)) return { lat: 39.83, lng: -98.58 };
