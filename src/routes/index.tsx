@@ -62,6 +62,9 @@ function Home() {
           <h1 className="mt-3 font-display text-[2.4rem] leading-[1.05] font-medium tracking-tight text-ink sm:text-5xl md:text-6xl">
             {t("home.quote")}
           </h1>
+          <h2 className="mt-4 font-display text-2xl leading-snug font-medium text-ink md:text-3xl">
+            {t("home.rate")}
+          </h2>
           <p className="mt-3 font-display text-xl leading-snug text-muted-foreground md:text-3xl">
             {t("home.never")}
           </p>
