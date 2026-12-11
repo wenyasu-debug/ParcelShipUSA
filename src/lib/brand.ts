@@ -5,6 +5,8 @@ export const SITE_DOMAIN = "Parcelshipusa.com";
 export const SITE_URL = "https://parcelshipusa.com";
 export const COMPANY_TAGLINE = "Quote. Pay. Print.";
 export const CONTACT_EMAIL = "info@parcelshipusa.com";
+export const CONTACT_PHONE = "(714) 888-4498";
+export const CONTACT_PHONE_TEL = "+17148884498";
 export const CONTACT_CITY = "Brea";
 export const CONTACT_STATE = "California";
 

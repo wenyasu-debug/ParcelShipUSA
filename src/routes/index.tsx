@@ -2,7 +2,7 @@ import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { ArrowRight, CreditCard, Lock, Printer, Truck } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { SampleRate } from "@/components/sample-rate";
-import { COMPANY_NAME, COMPANY_SHORT, CONTACT_EMAIL, SITE_DOMAIN, SITE_URL } from "@/lib/brand";
+import { COMPANY_NAME, COMPANY_SHORT, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_TEL, SITE_DOMAIN, SITE_URL } from "@/lib/brand";
 import { LanguageToggle, useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { SignedIn, SignedOut } from "@/lib/auth/gates";
@@ -139,6 +139,13 @@ function Home() {
           <a href={`mailto:${CONTACT_EMAIL}`} className="text-foreground underline-offset-4 hover:underline">
             {CONTACT_EMAIL}
           </a>
+          <span>
+            {" · "}
+            Tel:{" "}
+            <a href={`tel:${CONTACT_PHONE_TEL}`} className="text-foreground underline-offset-4 hover:underline">
+              {CONTACT_PHONE}
+            </a>
+          </span>
           <span> · {t("home.place")}</span>
         </p>
       </section>
