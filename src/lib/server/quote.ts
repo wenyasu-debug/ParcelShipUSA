@@ -48,6 +48,7 @@ export const samplePackageRates = createServerFn({ method: "POST" })
     lengthIn: number;
     widthIn: number;
     heightIn: number;
+    residential?: boolean;
   }) => data)
   .handler(async ({ data }) => {
     const zip = (value: string) => value.replace(/\D/g, "").slice(0, 5);
@@ -89,7 +90,7 @@ export const samplePackageRates = createServerFn({ method: "POST" })
       postalCode: toZip,
       country: "US",
       phone: "4085550199",
-      isResidential: true,
+      isResidential: data.residential === true,
     };
     const pkg = {
       weightLb: num(data.weightLb, 0.1, 150, 1),
