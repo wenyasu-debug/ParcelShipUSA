@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 
-const WORDMARK = "/brand/parcelshipusa.png?v=3";
-const MARK = "/brand/parcelshipusa-mark.png?v=3";
+const WORDMARK = "/brand/parcelshipusa.png?v=4";
+const MARK = "/brand/parcelshipusa-mark.png?v=4";
 
 /** Box, stars, and arrow from the ParcelShipUSA.com logo. */
 export function LogoMark({ className }: { className?: string }) {
@@ -27,7 +27,7 @@ export function Logo({
       alt="ParcelShipUSA.com"
       className={cn(
         "w-auto max-w-full object-contain object-left",
-        compact ? "h-8" : "h-11",
+        compact ? "h-9" : "h-14",
         className,
       )}
     />

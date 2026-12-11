@@ -31,7 +31,7 @@ export const Route = createRootRoute({
       { name: "theme-color", content: "#001838" },
     ],
     links: [
-      { rel: "icon", type: "image/png", href: "/brand/parcelshipusa-mark.png?v=3" },
+      { rel: "icon", type: "image/png", href: "/brand/parcelshipusa-mark.png?v=4" },
       { rel: "stylesheet", href: appCss },
       { rel: "manifest", href: "/__grok/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
