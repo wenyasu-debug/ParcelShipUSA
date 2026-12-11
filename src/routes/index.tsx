@@ -66,7 +66,7 @@ function Home() {
             {t("home.never")}
           </p>
           <p className="mt-5 max-w-md text-base text-muted-foreground">
-            {t("home.body")} {SITE_DOMAIN}.
+            {t("home.body")}
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Button asChild size="lg">
