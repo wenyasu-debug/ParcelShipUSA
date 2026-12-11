@@ -135,19 +135,28 @@ function Home() {
 
       <section className="mx-auto max-w-6xl px-4 py-10 md:px-8">
         <h2 className="font-display text-2xl font-medium">{t("home.contact")}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          <a href={`mailto:${CONTACT_EMAIL}`} className="text-foreground underline-offset-4 hover:underline">
-            {CONTACT_EMAIL}
-          </a>
-          <span>
-            {" · "}
-            Tel:{" "}
-            <a href={`tel:${CONTACT_PHONE_TEL}`} className="text-foreground underline-offset-4 hover:underline">
-              {CONTACT_PHONE}
-            </a>
-          </span>
-          <span> · {t("home.place")}</span>
-        </p>
+        <dl className="mt-4 grid max-w-md gap-2 text-sm">
+          <div className="grid grid-cols-[6.5rem_1fr] items-baseline gap-3">
+            <dt className="text-muted-foreground">{t("home.email")}</dt>
+            <dd>
+              <a href={`mailto:${CONTACT_EMAIL}`} className="text-foreground underline-offset-4 hover:underline">
+                {CONTACT_EMAIL}
+              </a>
+            </dd>
+          </div>
+          <div className="grid grid-cols-[6.5rem_1fr] items-baseline gap-3">
+            <dt className="text-muted-foreground">{t("home.tel")}</dt>
+            <dd>
+              <a href={`tel:${CONTACT_PHONE_TEL}`} className="text-foreground underline-offset-4 hover:underline">
+                {CONTACT_PHONE}
+              </a>
+            </dd>
+          </div>
+          <div className="grid grid-cols-[6.5rem_1fr] items-baseline gap-3">
+            <dt className="text-muted-foreground">{t("home.city")}</dt>
+            <dd className="text-foreground">{t("home.place")}</dd>
+          </div>
+        </dl>
       </section>
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-10 text-xs text-muted-foreground md:px-8">
