@@ -98,7 +98,7 @@ export function SampleRate({ embedded = false }: { embedded?: boolean }) {
       </div>
       <div className="mt-8 grid gap-8 md:grid-cols-[20rem_1fr]">
         <form
-          className="grid gap-3"
+          autoComplete="off"
           onSubmit={(e) => {
             e.preventDefault();
             void calculate();
@@ -110,13 +110,12 @@ export function SampleRate({ embedded = false }: { embedded?: boolean }) {
               <Input
                 id="from-zip"
                 value={fromZip}
-                placeholder="98109"
+                autoComplete="off"
                 onChange={(e) => {
                   clearQuote();
                   setFromZip(e.target.value.replace(/\D/g, "").slice(0, 5));
                 }}
                 inputMode="numeric"
-                autoComplete="postal-code"
               />
             </div>
             <div className="grid gap-1.5">
@@ -124,13 +123,12 @@ export function SampleRate({ embedded = false }: { embedded?: boolean }) {
               <Input
                 id="to-zip"
                 value={toZip}
-                placeholder="95014"
+                autoComplete="off"
                 onChange={(e) => {
                   clearQuote();
                   setToZip(e.target.value.replace(/\D/g, "").slice(0, 5));
                 }}
                 inputMode="numeric"
-                autoComplete="postal-code"
               />
             </div>
           </div>
@@ -139,7 +137,7 @@ export function SampleRate({ embedded = false }: { embedded?: boolean }) {
             <Input
               id="wt"
               value={weight}
-              placeholder="5"
+              autoComplete="off"
               onChange={(e) => {
                 clearQuote();
                 setWeight(e.target.value);
@@ -153,7 +151,7 @@ export function SampleRate({ embedded = false }: { embedded?: boolean }) {
               <Input
                 id="len"
                 value={lengthIn}
-                placeholder="12"
+                autoComplete="off"
                 onChange={(e) => {
                   clearQuote();
                   setLengthIn(e.target.value);
@@ -166,7 +164,7 @@ export function SampleRate({ embedded = false }: { embedded?: boolean }) {
               <Input
                 id="wid"
                 value={widthIn}
-                placeholder="9"
+                autoComplete="off"
                 onChange={(e) => {
                   clearQuote();
                   setWidthIn(e.target.value);
@@ -179,7 +177,7 @@ export function SampleRate({ embedded = false }: { embedded?: boolean }) {
               <Input
                 id="hgt"
                 value={heightIn}
-                placeholder="6"
+                autoComplete="off"
                 onChange={(e) => {
                   clearQuote();
                   setHeightIn(e.target.value);
