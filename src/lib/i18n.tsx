@@ -59,7 +59,7 @@ const STRINGS = {
     "home.body":
       "Parcelship USA sells carrier labels. Rate UPS, USPS, FedEx, and the other carriers on your account, pay with PayPal, and download the carrier’s own 4×6 or letter ½-sheet label only after PayPal confirms the payment. ParcelShipUSA.com offers up to 70% off shipping rates for UPS, USPS, and FedEx!",
     "home.start": "Start shipping",
-    "home.sample": "Calculate a rate",
+    "home.sample": "Press here to calculate a rate",
     "home.step1": "Rate",
     "home.step1b": "Every connected carrier, cheapest first.",
     "home.step2": "Price",
@@ -265,7 +265,7 @@ const STRINGS = {
     "home.body":
       "Parcelship USA 銷售承運商運單。先向帳戶上的 UPS、USPS、FedEx 及其他承運商詢價，以 PayPal 付款，並在 PayPal 確認後，下載承運商的 4×6 或信紙半頁標籤。ParcelShipUSA.com 的 UPS、USPS、FedEx 運費最高可享 70% 折扣！",
     "home.start": "開始寄件",
-    "home.sample": "計算運費",
+    "home.sample": "按這裡計算運費",
     "home.step1": "詢價",
     "home.step1b": "列出所有已連接的承運商，最便宜的排在最前。",
     "home.step2": "價格",

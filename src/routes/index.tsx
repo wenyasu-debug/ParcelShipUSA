@@ -78,7 +78,11 @@ function Home() {
                 <ArrowRight className="size-4" />
               </Link>
             </Button>
-            <Button asChild size="lg" variant="outline">
+            <Button
+              asChild
+              size="lg"
+              className="border-[#E2C56A] bg-[#F6E3A1] text-[#1a2744] hover:bg-[#F3D78A]"
+            >
               <a href="#rates">{t("home.sample")}</a>
             </Button>
           </div>
