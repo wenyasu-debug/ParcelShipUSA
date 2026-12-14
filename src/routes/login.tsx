@@ -376,6 +376,77 @@ function OperatorSignIn() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [reset, setReset] = useState(false);
+  const [sent, setSent] = useState(false);
+
+  if (reset) {
+    return (
+      <form
+        className="grid gap-3 border-t border-border pt-6"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const data = new FormData(e.currentTarget);
+          const address = String(data.get("email") ?? email).trim();
+          setEmail(address);
+          setError(null);
+          if (!isOperatorEmail(address)) {
+            setError(t("auth.operatorOnly"));
+            return;
+          }
+          setPending(true);
+          try {
+            const { error: err } = await authClient.requestPasswordReset({
+              email: address,
+              redirectTo: `${window.location.origin}/login`,
+            });
+            if (err) throw new Error(err.message ?? "Could not send the reset email");
+            setSent(true);
+          } catch (err) {
+            setError(err instanceof Error ? err.message : "Could not send the reset email");
+          } finally {
+            setPending(false);
+          }
+        }}
+      >
+        <div>
+          <h3 className="font-display text-lg font-medium">{t("auth.operatorReset")}</h3>
+          <p className="mt-1 text-xs text-muted-foreground">{t("auth.forgotLead")}</p>
+        </div>
+        <div className="grid gap-1.5">
+          <Label htmlFor="operator-reset-email">{t("auth.operatorEmail")}</Label>
+          <Input
+            id="operator-reset-email"
+            name="email"
+            type="email"
+            inputMode="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            required
+          />
+        </div>
+        {sent ? <p className="text-sm text-muted-foreground">{t("auth.forgotSent")}</p> : null}
+        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        <Button type="submit" disabled={pending || sent}>
+          {pending ? t("auth.wait") : t("auth.forgotSend")}
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            setReset(false);
+            setSent(false);
+            setError(null);
+          }}
+        >
+          {t("auth.forgotBack")}
+        </Button>
+      </form>
+    );
+  }
 
   return (
     <form
@@ -459,6 +530,9 @@ function OperatorSignIn() {
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <Button type="submit" disabled={pending}>
         {pending ? t("auth.wait") : t("auth.operatorButton")}
+      </Button>
+      <Button type="button" variant="ghost" onClick={() => setReset(true)}>
+        {t("auth.operatorReset")}
       </Button>
     </form>
   );
