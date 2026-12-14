@@ -26,6 +26,7 @@ export function roleAllows(role: UserRole | string | null | undefined, permissio
 /** Route that requires a permission, if it is not open to every signed-in user. */
 export function pathPermission(path: string): Permission | null {
   if (path === "/admin" || path.startsWith("/admin/")) return "pricing";
+  if (path === "/reps" || path.startsWith("/reps/")) return "customers";
   if (path === "/ups-setup" || path.startsWith("/ups-setup/")) return "carriers";
   if (path === "/labels/templates" || path.startsWith("/labels/templates/")) return "templates";
   return null;

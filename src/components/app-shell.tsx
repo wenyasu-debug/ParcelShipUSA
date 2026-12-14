@@ -14,6 +14,7 @@ import {
   Store,
   Truck,
   Upload,
+  UserRound,
   Users,
 } from "lucide-react";
 import { useEffect, type ReactNode } from "react";
@@ -75,6 +76,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       ? [
           { to: "/labels/templates", label: "nav.templates" as MessageKey, icon: LayoutTemplate },
           { to: "/admin", label: "nav.customers" as MessageKey, icon: Users },
+          { to: "/reps", label: "nav.reps" as MessageKey, icon: UserRound },
           { to: "/ups-setup", label: "EasyPost" as const, icon: KeyRound },
         ]
       : []),

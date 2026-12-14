@@ -19,6 +19,7 @@ import { Route as DeskRouteImport } from './routes/desk'
 import { Route as LabelsRouteImport } from './routes/labels'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as OrdersRouteImport } from './routes/orders'
+import { Route as RepsRouteImport } from './routes/reps'
 import { Route as ShipRouteImport } from './routes/ship'
 import { Route as StoresRouteImport } from './routes/stores'
 import { Route as TrackRouteImport } from './routes/track'
@@ -81,6 +82,11 @@ const LoginRoute = LoginRouteImport.update({
 const OrdersRoute = OrdersRouteImport.update({
   id: '/orders',
   path: '/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RepsRoute = RepsRouteImport.update({
+  id: '/reps',
+  path: '/reps',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ShipRoute = ShipRouteImport.update({
@@ -160,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/labels': typeof LabelsRouteWithChildren
   '/login': typeof LoginRoute
   '/orders': typeof OrdersRoute
+  '/reps': typeof RepsRoute
   '/ship': typeof ShipRouteWithChildren
   '/stores': typeof StoresRoute
   '/track': typeof TrackRoute
@@ -184,6 +191,7 @@ export interface FileRoutesByTo {
   '/desk': typeof DeskRoute
   '/login': typeof LoginRoute
   '/orders': typeof OrdersRoute
+  '/reps': typeof RepsRoute
   '/stores': typeof StoresRoute
   '/track': typeof TrackRoute
   '/ups-setup': typeof UpsSetupRoute
@@ -209,6 +217,7 @@ export interface FileRoutesById {
   '/labels': typeof LabelsRouteWithChildren
   '/login': typeof LoginRoute
   '/orders': typeof OrdersRoute
+  '/reps': typeof RepsRoute
   '/ship': typeof ShipRouteWithChildren
   '/stores': typeof StoresRoute
   '/track': typeof TrackRoute
@@ -236,6 +245,7 @@ export interface FileRouteTypes {
     | '/labels'
     | '/login'
     | '/orders'
+    | '/reps'
     | '/ship'
     | '/stores'
     | '/track'
@@ -260,6 +270,7 @@ export interface FileRouteTypes {
     | '/desk'
     | '/login'
     | '/orders'
+    | '/reps'
     | '/stores'
     | '/track'
     | '/ups-setup'
@@ -284,6 +295,7 @@ export interface FileRouteTypes {
     | '/labels'
     | '/login'
     | '/orders'
+    | '/reps'
     | '/ship'
     | '/stores'
     | '/track'
@@ -310,6 +322,7 @@ export interface RootRouteChildren {
   LabelsRoute: typeof LabelsRouteWithChildren
   LoginRoute: typeof LoginRoute
   OrdersRoute: typeof OrdersRoute
+  RepsRoute: typeof RepsRoute
   ShipRoute: typeof ShipRouteWithChildren
   StoresRoute: typeof StoresRoute
   TrackRoute: typeof TrackRoute
@@ -390,6 +403,13 @@ declare module '@tanstack/react-router' {
       path: '/orders'
       fullPath: '/orders'
       preLoaderRoute: typeof OrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reps': {
+      id: '/reps'
+      path: '/reps'
+      fullPath: '/reps'
+      preLoaderRoute: typeof RepsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ship': {
@@ -524,6 +544,7 @@ const rootRouteChildren: RootRouteChildren = {
   LabelsRoute: LabelsRouteWithChildren,
   LoginRoute: LoginRoute,
   OrdersRoute: OrdersRoute,
+  RepsRoute: RepsRoute,
   ShipRoute: ShipRouteWithChildren,
   StoresRoute: StoresRoute,
   TrackRoute: TrackRoute,

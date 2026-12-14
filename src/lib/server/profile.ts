@@ -3,6 +3,7 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { COMPANY_NAME, isOperatorEmail } from "@/lib/brand";
 import { getSql } from "@/lib/db";
 import { requirePermission } from "@/lib/server/rbac";
+import { ensureRepresentatives } from "@/lib/server/reps";
 import { mapProfile } from "./map";
 import type { BillingLevel, Profile } from "@/lib/shipping/types";
 
@@ -24,7 +25,10 @@ async function loadProfile(userId: string, email?: string | null, displayName?: 
   const role = operator ? "operator" : "customer";
   const existing = await sql`select * from profiles where user_id = ${userId} limit 1`;
   if (existing[0]) {
-    if (existing[0].role !== role || (resolvedEmail && existing[0].email !== resolvedEmail)) {
+    await ensureRepresentatives(sql);
+    const current = await sql`select * from profiles where user_id = ${userId} limit 1`;
+    const row = current[0] ?? existing[0];
+    if (row.role !== role || (resolvedEmail && row.email !== resolvedEmail)) {
       const upgraded = await sql`
         update profiles
         set role = ${role}, email = ${resolvedEmail ?? existing[0].email}, updated_at = now()
@@ -33,7 +37,7 @@ async function loadProfile(userId: string, email?: string | null, displayName?: 
       `;
       return mapProfile(upgraded[0]!);
     }
-    return mapProfile(existing[0]);
+    return mapProfile(row);
   }
 
   const settings = await sql`select default_markup_percent from platform_settings where id = 1`;
@@ -44,7 +48,9 @@ async function loadProfile(userId: string, email?: string | null, displayName?: 
     values (${userId}, ${resolvedEmail}, ${displayName ?? null}, ${COMPANY_NAME}, ${role}, ${markup})
     returning *
   `;
-  return mapProfile(inserted[0]!);
+  await ensureRepresentatives(sql);
+  const assigned = await sql`select * from profiles where user_id = ${userId} limit 1`;
+  return mapProfile(assigned[0] ?? inserted[0]!);
 }
 
 export const ensureProfile = createServerFn({ method: "POST" })

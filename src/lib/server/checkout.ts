@@ -27,6 +27,11 @@ export async function mintShipmentsAfterVerify(args: {
   const sql = await getSql();
   const labeled: ShipmentRow[] = [];
   const labelErrors: { id: number; reason: string }[] = [];
+  const profile = await sql`
+    select rep_id, commission_percent from profiles where user_id = ${args.userId} limit 1
+  `;
+  const repId = profile[0]?.rep_id ?? null;
+  const commissionPercent = profile[0]?.commission_percent ?? 3;
   for (const s of args.shipments) {
     try {
       const minted = await mintLabel(s);
@@ -38,6 +43,8 @@ export async function mintShipmentsAfterVerify(args: {
           ups_shipment_id = ${minted.upsShipmentId},
           label_error = null,
           labeled_at = now(),
+          rep_id = ${repId},
+          commission_percent = ${commissionPercent},
           updated_at = now()
         where id = ${s.id}
           and user_id = ${args.userId}
@@ -138,6 +145,9 @@ export const retryLabel = createServerFn({ method: "POST" })
     `;
     if (!rows[0]) throw new Error("No paid shipment waiting for a label.");
     const s = mapShipment(rows[0]);
+    const profile = await sql`
+      select rep_id, commission_percent from profiles where user_id = ${context.userId} limit 1
+    `;
     try {
       const minted = await mintLabel(s);
       const updated = await sql`
@@ -148,6 +158,8 @@ export const retryLabel = createServerFn({ method: "POST" })
           ups_shipment_id = ${minted.upsShipmentId},
           label_error = null,
           labeled_at = now(),
+          rep_id = ${profile[0]?.rep_id ?? null},
+          commission_percent = ${profile[0]?.commission_percent ?? 3},
           updated_at = now()
         where id = ${s.id} and user_id = ${context.userId} and tracking_number is null
         returning *
