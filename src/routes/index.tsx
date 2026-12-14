@@ -183,8 +183,8 @@ function HeroLabel() {
   return (
     <div className="relative mx-auto flex w-full min-w-0 items-center justify-center">
       <img
-        src="/brand/rate-compare.png"
-        alt="LA, 92821 to Chicago, 60089. 20 lb $63.90 versus $21.99, 25 lb $76.75 versus $22.77, 30 lb $89.25 versus $26.37."
+        src="/brand/rate-compare.png?v=2"
+        alt="LA, 92821 to Chicago, 60089. UPS published rate versus ParcelShipUSA: 20 lb $63.90 versus $21.99, 25 lb $76.75 versus $22.77, 30 lb $89.25 versus $26.37."
         className="h-auto w-full"
       />
     </div>
