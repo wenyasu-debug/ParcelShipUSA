@@ -2,7 +2,7 @@ import { createFileRoute, Link, Navigate } from "@tanstack/react-router";
 import { ArrowRight, CreditCard, Lock, Printer, Truck } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { SampleRate } from "@/components/sample-rate";
-import { COMPANY_NAME, COMPANY_SHORT, CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_TEL, SITE_DOMAIN, SITE_URL } from "@/lib/brand";
+import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_TEL, SITE_DOMAIN, SITE_URL } from "@/lib/brand";
 import { LanguageToggle, useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
 import { SignedIn, SignedOut } from "@/lib/auth/gates";
@@ -181,44 +181,12 @@ function Home() {
 
 function HeroLabel() {
   return (
-    <div className="relative mx-auto w-full max-w-sm min-w-0 overflow-hidden">
-      <div className="absolute inset-0 -z-10 rounded-[2rem] bg-secondary/80" />
-      <div className="aspect-[4/6] overflow-hidden rounded-sm border border-ink bg-white p-4 text-black shadow-[var(--shadow-border)]">
-        <div className="flex items-start justify-between border-b-2 border-black pb-2">
-          <div>
-            <div className="font-display text-3xl font-semibold tracking-tight">Ground</div>
-            <div className="text-[10px] tracking-[0.2em] uppercase">UPS · {COMPANY_SHORT}</div>
-          </div>
-          <div className="text-right font-mono text-[11px]">
-            ZONE 8
-            <div>5.0 lb</div>
-          </div>
-        </div>
-        <div className="mt-4 text-[10px] tracking-[0.16em] uppercase text-neutral-500">Ship to</div>
-        <div className="mt-1 text-sm leading-snug">
-          Ada Lovelace
-          <br />
-          1 Infinite Loop
-          <br />
-          Cupertino CA 95014
-        </div>
-        <div className="mt-6 overflow-hidden border-y border-black py-3">
-          <div className="flex h-12 items-end gap-px">
-            {Array.from({ length: 48 }).map((_, i) => (
-              <span
-                key={i}
-                className="bg-black"
-                style={{ width: i % 5 === 0 ? 3 : 2, height: 28 + ((i * 7) % 18) }}
-              />
-            ))}
-          </div>
-          <div className="mt-1 text-center font-mono text-[11px] tracking-wider">
-            1Z WABL01 03 0000 001 7
-          </div>
-        </div>
-        <div className="mt-4 text-[10px] tracking-[0.16em] uppercase text-neutral-500">From</div>
-        <div className="text-xs">{COMPANY_NAME} · Seattle WA 98109</div>
-      </div>
+    <div className="relative mx-auto flex w-full max-w-sm items-center justify-center">
+      <img
+        src="/brand/ups-pub-rate.png"
+        alt="UPS Pub. Rate"
+        className="h-auto w-full max-w-[16rem]"
+      />
     </div>
   );
 }
