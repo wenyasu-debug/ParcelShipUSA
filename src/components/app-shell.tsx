@@ -74,9 +74,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     ...NAV.slice(7),
     ...(isOperator
       ? [
-          { to: "/labels/templates", label: "nav.templates" as MessageKey, icon: LayoutTemplate },
-          { to: "/admin", label: "nav.customers" as MessageKey, icon: Users },
           { to: "/reps", label: "nav.reps" as MessageKey, icon: UserRound },
+          { to: "/admin", label: "nav.customers" as MessageKey, icon: Users },
+          { to: "/labels/templates", label: "nav.templates" as MessageKey, icon: LayoutTemplate },
           { to: "/ups-setup", label: "EasyPost" as const, icon: KeyRound },
         ]
       : []),
@@ -125,11 +125,11 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-background">
-      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border bg-card/70 p-4 md:flex">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col overflow-hidden border-r border-border bg-card/70 p-4 md:flex">
         <Link to="/desk" className="px-1 py-2">
           <Logo compact />
         </Link>
-        <div className="mt-6 flex-1 overflow-y-auto">{nav()}</div>
+        <div className="mt-6 min-h-0 flex-1 overflow-y-auto">{nav()}</div>
         <div className="border-t border-border pt-4">
           <LanguageToggle className="mb-3 block px-3 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline" />
           <UserButton />

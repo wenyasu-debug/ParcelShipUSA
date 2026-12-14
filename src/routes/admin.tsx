@@ -65,14 +65,19 @@ function Admin() {
 
   return (
     <div className="grid gap-6">
-      <div>
-        <p className="text-xs tracking-[0.2em] uppercase text-muted-foreground">Operator</p>
-        <h1 className="mt-1 font-display text-3xl font-medium">{t("page.customers")}</h1>
-        <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-          Every signed-in account is listed here. Set the markup each customer pays on top of the
-          account rate. They never see that percent. New accounts start at{" "}
-          {list.data?.defaultMarkupPercent ?? 15}%.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs tracking-[0.2em] uppercase text-muted-foreground">Operator</p>
+          <h1 className="mt-1 font-display text-3xl font-medium">{t("page.customers")}</h1>
+          <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+            Every signed-in account is listed here. Set the markup each customer pays on top of the
+            account rate. They never see that percent. New accounts start at{" "}
+            {list.data?.defaultMarkupPercent ?? 15}%.
+          </p>
+        </div>
+        <Button asChild>
+          <Link to="/reps">{t("nav.reps")}</Link>
+        </Button>
       </div>
 
       <UpsStatusCard />
