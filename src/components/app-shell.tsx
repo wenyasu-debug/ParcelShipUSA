@@ -24,6 +24,7 @@ import { deskSummary } from "@/lib/server/shipments";
 import { ensureProfile, getMyProfile } from "@/lib/server/profile";
 import { LanguageToggle, useI18n } from "@/lib/i18n";
 import { pathPermission, roleAllows } from "@/lib/auth/rbac";
+import { isOperatorEmail } from "@/lib/brand";
 import { cn } from "@/lib/cn";
 import type { MessageKey } from "@/lib/i18n";
 import { Logo } from "./logo";
@@ -64,7 +65,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   });
 
   const cartCount = summaryQ.data?.cartCount ?? 0;
-  const isOperator = profileQ.data?.role === "operator";
+  const isOperator = profileQ.data?.role === "operator" || isOperatorEmail(user?.primaryEmail);
 
   const weekly = profileQ.data?.billingLevel === "weekly";
 
@@ -82,7 +83,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       : []),
   ].filter((item) => {
     const permission = pathPermission(item.to);
-    return !permission || roleAllows(profileQ.data?.role, permission);
+    const role = isOperator ? "operator" : profileQ.data?.role;
+    return !permission || roleAllows(role, permission);
   });
 
   const nav = (mobile = false) => (

@@ -54,8 +54,13 @@ function strNull(v: unknown): string | null {
 }
 
 function dateOnly(v: unknown): string {
+  if (v instanceof Date && !Number.isNaN(v.getTime())) return v.toISOString().slice(0, 10);
   const raw = str(v);
-  return raw.length >= 10 ? raw.slice(0, 10) : raw;
+  const iso = raw.match(/\d{4}-\d{2}-\d{2}/);
+  if (iso) return iso[0];
+  const parsed = new Date(raw);
+  if (raw && !Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+  return new Date().toISOString().slice(0, 10);
 }
 
 function mapRep(row: Record<string, unknown>): Representative {

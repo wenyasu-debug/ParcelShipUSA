@@ -25,7 +25,11 @@ async function loadProfile(userId: string, email?: string | null, displayName?: 
   const role = operator ? "operator" : "customer";
   const existing = await sql`select * from profiles where user_id = ${userId} limit 1`;
   if (existing[0]) {
-    await ensureRepresentatives(sql);
+    try {
+      await ensureRepresentatives(sql);
+    } catch (err) {
+      console.error("[reps] could not assign the default representative", err);
+    }
     const current = await sql`select * from profiles where user_id = ${userId} limit 1`;
     const row = current[0] ?? existing[0];
     if (row.role !== role || (resolvedEmail && row.email !== resolvedEmail)) {
@@ -48,7 +52,11 @@ async function loadProfile(userId: string, email?: string | null, displayName?: 
     values (${userId}, ${resolvedEmail}, ${displayName ?? null}, ${COMPANY_NAME}, ${role}, ${markup})
     returning *
   `;
-  await ensureRepresentatives(sql);
+  try {
+    await ensureRepresentatives(sql);
+  } catch (err) {
+    console.error("[reps] could not assign the default representative", err);
+  }
   const assigned = await sql`select * from profiles where user_id = ${userId} limit 1`;
   return mapProfile(assigned[0] ?? inserted[0]!);
 }
