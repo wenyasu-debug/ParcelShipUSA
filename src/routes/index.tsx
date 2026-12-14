@@ -13,7 +13,7 @@ export const Route = createFileRoute("/")({ component: Home });
 
 function Home() {
   const { user, isPending } = useCurrentUserState();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const atHomeAfterSignOut = signedOutToHome();
   if (!atHomeAfterSignOut && !isPending && user) return <Navigate to="/desk" />;
   return (
@@ -59,22 +59,9 @@ function Home() {
           <p className="text-xs font-medium tracking-[0.22em] uppercase text-muted-foreground">
             {SITE_DOMAIN}
           </p>
-          <h1 className="mt-3 font-display text-[2.4rem] leading-[1.05] font-medium tracking-tight text-ink sm:text-5xl md:text-6xl">
-            {locale === "zh-Hant" ? (
-              <span className="block text-[1.85rem] leading-[1.25] sm:text-4xl md:text-5xl">
-                {t("home.quote")
-                  .split("。")
-                  .map((part) => part.trim())
-                  .filter(Boolean)
-                  .map((part) => (
-                    <span key={part} className="block">
-                      {part}。
-                    </span>
-                  ))}
-              </span>
-            ) : (
-              t("home.quote")
-            )}
+          <h1 className="mt-3 font-display text-[2rem] leading-[1.15] font-medium tracking-tight text-ink sm:text-4xl md:text-5xl">
+            <span className="block">{t("home.quote")}</span>
+            <span className="mt-1 block">{t("home.quote2")}</span>
           </h1>
           <h2 className="mt-4 font-display text-2xl leading-snug font-medium text-ink md:text-3xl">
             {t("home.rate")}
