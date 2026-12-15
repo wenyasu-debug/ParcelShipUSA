@@ -9,6 +9,7 @@ import {
 } from "./engine.ts";
 import { chargeCard } from "./processor.ts";
 import { orderReleasesLabels, type AddressInput, type PackageInput } from "./types.ts";
+import { pacificMidnightIso, periodDueDate, periodStart } from "./billing-period.ts";
 import { addressGaps } from "./validate.ts";
 
 const from: AddressInput = {
@@ -124,6 +125,26 @@ describe("Parcelship USA payment and labels", () => {
     assert.equal(orderReleasesLabels("voided"), false);
     assert.equal(orderReleasesLabels("paid"), true);
     assert.equal(orderReleasesLabels("on_account"), true);
+  });
+
+  it("puts a label on the California statement that is open that day", () => {
+    const tuesday = new Date("2026-12-15T14:17:00-08:00");
+    assert.equal(periodStart("weekly", tuesday), "2026-12-14");
+    assert.equal(periodDueDate("weekly", "2026-12-14"), "2026-12-21");
+    assert.equal(periodStart("biweekly", tuesday), "2026-12-14");
+    assert.equal(periodDueDate("biweekly", "2026-12-14"), "2026-12-28");
+    assert.equal(periodStart("monthly", tuesday), "2026-12-01");
+    assert.equal(periodDueDate("monthly", "2026-12-01"), "2027-01-01");
+
+    const sundayEvening = new Date("2026-12-20T16:00:00-08:00");
+    assert.equal(periodStart("weekly", sundayEvening), "2026-12-14");
+    const mondayMorning = new Date("2026-12-21T00:30:00-08:00");
+    assert.equal(periodStart("weekly", mondayMorning), "2026-12-21");
+
+    const due = new Date(pacificMidnightIso("2026-12-21"));
+    assert.equal(due.toISOString(), "2026-12-21T08:00:00.000Z");
+    const spring = new Date(pacificMidnightIso("2026-03-09"));
+    assert.equal(spring.toISOString(), "2026-03-09T07:00:00.000Z");
   });
 });
 

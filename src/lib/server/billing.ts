@@ -4,6 +4,7 @@ import { getSql } from "@/lib/db";
 import { mintShipmentsAfterVerify } from "./checkout";
 import { mapOrder, mapShipment } from "./map";
 import { isAccountBilling, parseBillingLevel, type BillingLevel } from "@/lib/shipping/types";
+import { periodDueIso, periodStart } from "@/lib/shipping/billing-period";
 
 export type StatementView = {
   id: number;
@@ -24,33 +25,6 @@ export type StatementView = {
     status: string;
   }[];
 };
-
-function weekStartUtc(now = new Date()): string {
-  const utc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-  const day = utc.getUTCDay();
-  utc.setUTCDate(utc.getUTCDate() - (day === 0 ? 6 : day - 1));
-  return utc.toISOString().slice(0, 10);
-}
-
-function periodStart(level: Exclude<BillingLevel, "prepaid">, now = new Date()): string {
-  if (level === "monthly") {
-    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10);
-  }
-  const monday = weekStartUtc(now);
-  if (level === "weekly") return monday;
-  const anchor = Date.UTC(2024, 0, 1);
-  const start = new Date(`${monday}T00:00:00.000Z`).getTime();
-  const days = Math.round((start - anchor) / 86_400_000);
-  const offset = ((days % 14) + 14) % 14;
-  return new Date(start - offset * 86_400_000).toISOString().slice(0, 10);
-}
-
-function dueIso(level: Exclude<BillingLevel, "prepaid">, start: string): string {
-  const due = new Date(`${start}T00:00:00.000Z`);
-  if (level === "monthly") due.setUTCMonth(due.getUTCMonth() + 1);
-  else due.setUTCDate(due.getUTCDate() + (level === "biweekly" ? 14 : 7));
-  return due.toISOString();
-}
 
 async function accountBilling(userId: string): Promise<Exclude<BillingLevel, "prepaid">> {
   const sql = await getSql();
@@ -74,7 +48,7 @@ async function ensureOpenStatement(userId: string, level: Exclude<BillingLevel, 
   if (open[0]) return Number(open[0].id);
   const inserted = await sql`
     insert into statements (user_id, week_start, due_at, billing_level)
-    values (${userId}, ${start}, ${dueIso(level, start)}, ${level})
+    values (${userId}, ${start}, ${periodDueIso(level, start)}, ${level})
     returning id
   `;
   return Number(inserted[0]!.id);

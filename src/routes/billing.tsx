@@ -40,6 +40,14 @@ function Billing() {
   const account = isAccountBilling(level);
   const period =
     level === "monthly" ? "month" : level === "biweekly" ? "two weeks" : "week";
+  const lead =
+    level === "monthly"
+      ? "Labels print as you ship. The calendar month is due at midnight Pacific on the 1st. Pay it once — not per label."
+      : level === "biweekly"
+        ? "Labels print as you ship. Each two-week period starts Monday and is due at midnight Pacific on the Monday it ends. Pay it once — not per label."
+        : level === "weekly"
+          ? "Labels print as you ship. Monday through Sunday is due at midnight Pacific the following Monday. Pay it once — not per label."
+          : "This account pays before each label. Statement billing is turned on by the operator.";
 
   const paypalMut = useMutation({
     mutationFn: (statementId: number) => startPaypalStatement({ data: { statementId } }),
@@ -64,11 +72,7 @@ function Billing() {
       <div>
         <p className="text-xs tracking-[0.2em] uppercase text-muted-foreground">{t("nav.billing")}</p>
         <h1 className="mt-1 font-display text-3xl font-medium">{t("page.billing")}</h1>
-        <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-          {account
-            ? `Labels print as you ship. Each open ${period} is due at the end of that period. Pay it once — not per label.`
-            : "This account pays before each label. Statement billing is turned on by the operator."}
-        </p>
+        <p className="mt-1 max-w-xl text-sm text-muted-foreground">{lead}</p>
       </div>
 
       {statements.length === 0 ? (
