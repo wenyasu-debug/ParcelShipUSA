@@ -1,14 +1,14 @@
-import type {
-  LabelPayload,
-  OrderRow,
-  PackageType,
-  Profile,
-  SavedAddress,
-  ServiceCode,
-  ShipmentRow,
-  ShipmentStatus,
-  UserRole,
-  BillingLevel,
+import {
+  type LabelPayload,
+  type OrderRow,
+  type PackageType,
+  type Profile,
+  type SavedAddress,
+  type ServiceCode,
+  type ShipmentRow,
+  type ShipmentStatus,
+  type UserRole,
+  parseBillingLevel,
 } from "@/lib/shipping/types";
 
 function num(v: unknown, fallback = 0): number {
@@ -41,7 +41,7 @@ export function mapProfile(row: Record<string, unknown>): Profile {
     companyName: strNull(row.company_name),
     role: (str(row.role) === "operator" ? "operator" : "customer") as UserRole,
     markupPercent: num(row.markup_percent, 15),
-    billingLevel: (str(row.billing_level) === "weekly" ? "weekly" : "prepaid") as BillingLevel,
+    billingLevel: parseBillingLevel(row.billing_level),
   };
 }
 
@@ -140,7 +140,7 @@ export function mapOrder(row: Record<string, unknown>): OrderRow {
     paymentId: row.payment_id == null ? null : num(row.payment_id),
     paidAt: strNull(row.paid_at),
     createdAt: str(row.created_at),
-    billingLevel: (str(row.billing_level) === "weekly" ? "weekly" : "prepaid") as BillingLevel,
+    billingLevel: parseBillingLevel(row.billing_level),
     statementId: row.statement_id == null ? null : num(row.statement_id),
     settledAt: strNull(row.settled_at),
   };

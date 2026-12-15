@@ -12,6 +12,7 @@ import { listStatements } from "@/lib/server/billing";
 import { getPaypalPayee, startPaypalStatement } from "@/lib/server/paypal";
 import { paypalCheckoutUrl } from "@/lib/shipping/paypal";
 import { getMyProfile } from "@/lib/server/profile";
+import { isAccountBilling } from "@/lib/shipping/types";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/billing")({ component: BillingPage });
@@ -35,7 +36,10 @@ function Billing() {
   const [error, setError] = useState<string | null>(null);
   const statements = list.data ?? [];
   const open = statements.filter((s) => s.status === "open" && s.totalCents > 0);
-  const weekly = me.data?.billingLevel === "weekly";
+  const level = me.data?.billingLevel;
+  const account = isAccountBilling(level);
+  const period =
+    level === "monthly" ? "month" : level === "biweekly" ? "two weeks" : "week";
 
   const paypalMut = useMutation({
     mutationFn: (statementId: number) => startPaypalStatement({ data: { statementId } }),
@@ -45,7 +49,7 @@ function Billing() {
         paypalCheckoutUrl({
           email: res.email,
           amountCents: res.amountCents,
-          itemName: `Parcelship USA weekly statement ${res.statementId}`,
+          itemName: `Parcelship USA ${period} statement ${res.statementId}`,
           custom: `statement-${res.statementId}`,
           returnUrl: `${origin}/billing?paypal=return`,
           cancelUrl: `${origin}/billing?paypal=cancel`,
@@ -61,9 +65,9 @@ function Billing() {
         <p className="text-xs tracking-[0.2em] uppercase text-muted-foreground">{t("nav.billing")}</p>
         <h1 className="mt-1 font-display text-3xl font-medium">{t("page.billing")}</h1>
         <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-          {weekly
-            ? "Labels print as you ship. Each open week is due the following Monday. Pay it once — not per label."
-            : "This account pays before each label. Weekly billing is turned on by the operator."}
+          {account
+            ? `Labels print as you ship. Each open ${period} is due at the end of that period. Pay it once — not per label.`
+            : "This account pays before each label. Statement billing is turned on by the operator."}
         </p>
       </div>
 
@@ -71,7 +75,7 @@ function Billing() {
         <Card>
           <CardContent className="grid gap-3 py-10">
             <p className="text-sm text-muted-foreground">No statement yet.</p>
-            {weekly ? (
+            {account ? (
               <Link to="/ship" className="text-sm font-medium text-foreground underline-offset-4 hover:underline">
                 Ship a parcel
               </Link>
@@ -88,7 +92,8 @@ function Billing() {
                 <CardHeader>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <CardTitle>
-                      Week of {formatDate(s.weekStart)}
+                      {s.billingLevel === "monthly" ? "Month" : s.billingLevel === "biweekly" ? "Period" : "Week"} of{" "}
+                      {formatDate(s.weekStart)}
                     </CardTitle>
                     <Badge variant={s.status === "paid" ? "paid" : s.overdue ? "warn" : "ink"}>
                       {s.status === "paid" ? "Paid" : s.overdue ? "Due" : "Open"}
@@ -112,7 +117,7 @@ function Billing() {
                           setPayingId(s.id);
                         }}
                       >
-                        Pay this week
+                        Pay this statement
                       </Button>
                     ) : null}
                   </div>

@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCents, formatDateTime } from "@/lib/format";
 import { listOrders } from "@/lib/server/checkout";
-import { orderReleasesLabels } from "@/lib/shipping/types";
+import { isAccountBilling, orderReleasesLabels } from "@/lib/shipping/types";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/orders")({ component: OrdersPage });
@@ -30,7 +30,7 @@ function statusVariant(status: string) {
 }
 
 function statusLabel(status: string) {
-  if (status === "on_account") return "weekly";
+  if (status === "on_account") return "on statement";
   return status.replaceAll("_", " ");
 }
 
@@ -62,8 +62,12 @@ function Orders() {
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {formatDateTime(o.createdAt)}
-                    {o.billingLevel === "weekly" && o.status === "on_account"
-                      ? " · on weekly statement"
+                    {isAccountBilling(o.billingLevel) && o.status === "on_account"
+                      ? o.billingLevel === "monthly"
+                        ? " · on monthly statement"
+                        : o.billingLevel === "biweekly"
+                          ? " · on bi-weekly statement"
+                          : " · on weekly statement"
                       : o.last4
                         ? ` · ${o.brand ?? "card"} •••• ${o.last4}`
                         : ""}

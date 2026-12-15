@@ -25,6 +25,7 @@ import { ensureProfile, getMyProfile } from "@/lib/server/profile";
 import { LanguageToggle, useI18n } from "@/lib/i18n";
 import { pathPermission, roleAllows } from "@/lib/auth/rbac";
 import { isOperatorEmail } from "@/lib/brand";
+import { isAccountBilling } from "@/lib/shipping/types";
 import { cn } from "@/lib/cn";
 import type { MessageKey } from "@/lib/i18n";
 import { Logo } from "./logo";
@@ -67,11 +68,11 @@ export function AppShell({ children }: { children: ReactNode }) {
   const cartCount = summaryQ.data?.cartCount ?? 0;
   const isOperator = profileQ.data?.role === "operator" || isOperatorEmail(user?.primaryEmail);
 
-  const weekly = profileQ.data?.billingLevel === "weekly";
+  const accountBilling = isAccountBilling(profileQ.data?.billingLevel);
 
   const items = [
     ...NAV.slice(0, 7),
-    ...(weekly ? [{ to: "/billing", label: "nav.billing" as MessageKey, icon: CalendarClock }] : []),
+    ...(accountBilling ? [{ to: "/billing", label: "nav.billing" as MessageKey, icon: CalendarClock }] : []),
     ...NAV.slice(7),
     ...(isOperator
       ? [

@@ -80,13 +80,13 @@ function PrintOrder({ id }: { id: number }) {
           <div className="no-print rounded-xl border border-border bg-card p-5">
             <div className="text-xs tracking-[0.16em] uppercase text-muted-foreground">
               Order {data.order.id} ·{" "}
-              {data.order.status === "on_account" ? "on weekly statement" : "payment verified"}
+              {data.order.status === "on_account" ? "on statement" : "payment verified"}
             </div>
             <div className="mt-1 font-display text-2xl">{formatCents(data.order.totalCents)}</div>
             <p className="mt-1 text-sm text-muted-foreground">
               {labeled.length} labels
               {data.order.status === "on_account"
-                ? " · billed with this week's statement"
+                ? " · billed on the open statement"
                 : ` · card ending ${data.last4 ?? "••••"}`}
             </p>
             <div className="mt-4">

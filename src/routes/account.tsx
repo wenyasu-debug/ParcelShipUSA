@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { useCurrentUser } from "@/lib/auth/use-current-user";
 import { COMPANY_NAME } from "@/lib/brand";
 import { useI18n } from "@/lib/i18n";
+import { isAccountBilling } from "@/lib/shipping/types";
 import { getMyProfile, updateMyProfile } from "@/lib/server/profile";
 
 export const Route = createFileRoute("/account")({ component: AccountPage });
@@ -105,10 +106,16 @@ function Account() {
         <CardContent className="text-sm text-muted-foreground">
           <p>
             <span className="text-foreground">
-              {q.data?.billingLevel === "weekly" ? t("account.weekly") : t("account.prepaid")}
+              {q.data?.billingLevel === "monthly"
+                ? t("account.monthly")
+                : q.data?.billingLevel === "biweekly"
+                  ? t("account.biweekly")
+                  : q.data?.billingLevel === "weekly"
+                    ? t("account.weekly")
+                    : t("account.prepaid")}
             </span>
             . {t("account.onlyOp")}
-            {q.data?.billingLevel === "weekly" ? (
+            {isAccountBilling(q.data?.billingLevel) ? (
               <>
                 {" "}
                 <Link to="/billing" className="text-foreground underline-offset-4 hover:underline">

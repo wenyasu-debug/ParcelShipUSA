@@ -40,7 +40,18 @@ export type ShipmentStatus =
 
 export type OrderStatus = "pending_payment" | "paid" | "on_account" | "failed" | "voided";
 
-export type BillingLevel = "prepaid" | "weekly";
+export type BillingLevel = "prepaid" | "weekly" | "biweekly" | "monthly";
+
+export function parseBillingLevel(value: unknown): BillingLevel {
+  const level = String(value ?? "");
+  if (level === "weekly" || level === "biweekly" || level === "monthly") return level;
+  return "prepaid";
+}
+
+/** Labels print now and the charge waits on a statement. */
+export function isAccountBilling(level: string | null | undefined): level is "weekly" | "biweekly" | "monthly" {
+  return level === "weekly" || level === "biweekly" || level === "monthly";
+}
 
 /** Labels exist only after a card verifies, or after a weekly account is released. */
 export function orderReleasesLabels(status: string): boolean {

@@ -15,7 +15,7 @@ import { cancelPaypalCheckout, confirmPaypalCheckout, getPaypalPayee, startPaypa
 import { paypalCheckoutUrl } from "@/lib/shipping/paypal";
 import { getMyProfile } from "@/lib/server/profile";
 import { listCart, removeShipment, updateShipmentService } from "@/lib/server/shipments";
-import { SERVICE_CODES, SERVICE_META } from "@/lib/shipping/types";
+import { SERVICE_CODES, SERVICE_META, isAccountBilling } from "@/lib/shipping/types";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/cart")({ component: CartPage });
@@ -39,7 +39,14 @@ function Cart() {
   const cart = useQuery({ queryKey: ["cart"], queryFn: () => listCart() });
   const payee = useQuery({ queryKey: ["paypal-payee"], queryFn: () => getPaypalPayee() });
   const me = useQuery({ queryKey: ["profile"], queryFn: () => getMyProfile() });
-  const weekly = me.data?.billingLevel === "weekly";
+  const level = me.data?.billingLevel;
+  const account = isAccountBilling(level);
+  const note =
+    level === "monthly" ? t("cart.monthlyNote") : level === "biweekly" ? t("cart.biweeklyNote") : t("cart.weeklyNote");
+  const lead =
+    level === "monthly" ? t("cart.monthlyLead") : level === "biweekly" ? t("cart.biweeklyLead") : t("cart.releaseLead");
+  const releaseLabel =
+    level === "monthly" ? t("cart.monthlyBtn") : level === "biweekly" ? t("cart.biweeklyBtn") : t("cart.releaseBtn");
   const items = cart.data ?? [];
   const total = items.reduce((s, i) => s + (i.customerRateCents ?? 0), 0);
 
@@ -104,7 +111,13 @@ function Cart() {
       await qc.invalidateQueries({ queryKey: ["orders"] });
       await qc.invalidateQueries({ queryKey: ["labels"] });
       await qc.invalidateQueries({ queryKey: ["statements"] });
-      toast.success("Labels released to this week's statement.");
+      toast.success(
+        level === "monthly"
+          ? "Labels released to this month's statement."
+          : level === "biweekly"
+            ? "Labels released to this period's statement."
+            : "Labels released to this week's statement.",
+      );
       void navigate({ to: "/print/$orderId", params: { orderId: String(res.order.id) } });
     },
     onError: (err) => setError(err instanceof Error ? err.message : "Could not release labels"),
@@ -115,10 +128,10 @@ function Cart() {
       <div>
         <p className="text-xs tracking-[0.2em] uppercase text-muted-foreground">{t("cart.kicker")}</p>
         <h1 className="mt-1 font-display text-3xl font-medium">
-          {weekly ? t("cart.release") : t("cart.pay")}
+          {account ? t("cart.release") : t("cart.pay")}
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {weekly ? t("cart.releaseLead") : t("cart.payLead")}
+          {account ? lead : t("cart.payLead")}
         </p>
       </div>
 
@@ -202,10 +215,10 @@ function Cart() {
               {paypalNote ? (
                 <p className="mb-4 rounded-md bg-secondary px-3 py-2 text-sm">{paypalNote}</p>
               ) : null}
-              {me.isPending ? null : weekly ? (
+              {me.isPending ? null : account ? (
                 <div className="grid gap-4">
                   <p className="text-sm text-muted-foreground">
-                    {formatCents(total)} {t("cart.weeklyNote")}
+                    {formatCents(total)} {note}
                   </p>
                   {error ? (
                     <p className="rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive">
@@ -221,7 +234,7 @@ function Cart() {
                       releaseMut.mutate();
                     }}
                   >
-                    {releaseMut.isPending ? t("cart.releasing") : t("cart.releaseBtn")}
+                    {releaseMut.isPending ? t("cart.releasing") : releaseLabel}
                   </Button>
                 </div>
               ) : (

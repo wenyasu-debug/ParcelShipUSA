@@ -3,12 +3,14 @@ import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 import { mintShipmentsAfterVerify } from "./checkout";
 import { mapOrder, mapShipment } from "./map";
+import { isAccountBilling, parseBillingLevel, type BillingLevel } from "@/lib/shipping/types";
 
 export type StatementView = {
   id: number;
   status: "open" | "paid";
   weekStart: string;
   dueAt: string;
+  billingLevel: BillingLevel;
   totalCents: number;
   shipmentCount: number;
   openedAt: string;
@@ -30,33 +32,49 @@ function weekStartUtc(now = new Date()): string {
   return utc.toISOString().slice(0, 10);
 }
 
-function dueIso(weekStart: string): string {
-  const due = new Date(`${weekStart}T00:00:00.000Z`);
-  due.setUTCDate(due.getUTCDate() + 7);
+function periodStart(level: Exclude<BillingLevel, "prepaid">, now = new Date()): string {
+  if (level === "monthly") {
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString().slice(0, 10);
+  }
+  const monday = weekStartUtc(now);
+  if (level === "weekly") return monday;
+  const anchor = Date.UTC(2024, 0, 1);
+  const start = new Date(`${monday}T00:00:00.000Z`).getTime();
+  const days = Math.round((start - anchor) / 86_400_000);
+  const offset = ((days % 14) + 14) % 14;
+  return new Date(start - offset * 86_400_000).toISOString().slice(0, 10);
+}
+
+function dueIso(level: Exclude<BillingLevel, "prepaid">, start: string): string {
+  const due = new Date(`${start}T00:00:00.000Z`);
+  if (level === "monthly") due.setUTCMonth(due.getUTCMonth() + 1);
+  else due.setUTCDate(due.getUTCDate() + (level === "biweekly" ? 14 : 7));
   return due.toISOString();
 }
 
-async function requireWeekly(userId: string) {
+async function accountBilling(userId: string): Promise<Exclude<BillingLevel, "prepaid">> {
   const sql = await getSql();
   const rows = await sql`select billing_level from profiles where user_id = ${userId} limit 1`;
-  if (rows[0]?.billing_level !== "weekly") {
-    throw new Error("This account pays before each label. Weekly billing is not turned on.");
+  const level = parseBillingLevel(rows[0]?.billing_level);
+  if (!isAccountBilling(level)) {
+    throw new Error("This account pays before each label.");
   }
+  return level;
 }
 
-async function ensureOpenStatement(userId: string): Promise<number> {
+async function ensureOpenStatement(userId: string, level: Exclude<BillingLevel, "prepaid">): Promise<number> {
   const sql = await getSql();
-  const week = weekStartUtc();
+  const start = periodStart(level);
   const open = await sql`
     select id from statements
-    where user_id = ${userId} and status = 'open' and week_start = ${week}
+    where user_id = ${userId} and status = 'open' and week_start = ${start} and billing_level = ${level}
     order by id asc
     limit 1
   `;
   if (open[0]) return Number(open[0].id);
   const inserted = await sql`
-    insert into statements (user_id, week_start, due_at)
-    values (${userId}, ${week}, ${dueIso(week)})
+    insert into statements (user_id, week_start, due_at, billing_level)
+    values (${userId}, ${start}, ${dueIso(level, start)}, ${level})
     returning id
   `;
   return Number(inserted[0]!.id);
@@ -93,6 +111,7 @@ function mapStatement(row: Record<string, unknown>, orders: StatementView["order
     status,
     weekStart: weekRaw.slice(0, 10),
     dueAt,
+    billingLevel: parseBillingLevel(row.billing_level),
     totalCents: Number(row.total_cents ?? 0),
     shipmentCount: Number(row.shipment_count ?? 0),
     openedAt: asIso(row.opened_at),
@@ -110,7 +129,7 @@ export const releaseOnWeeklyAccount = createServerFn({ method: "POST" })
   .middleware([authMiddleware])
   .validator((data: { shipmentIds: number[] }) => data)
   .handler(async ({ context, data }) => {
-    await requireWeekly(context.userId);
+    const level = await accountBilling(context.userId);
     const ids = Array.from(new Set(data.shipmentIds)).slice(0, 200);
     if (ids.length === 0) throw new Error("Select at least one shipment.");
 
@@ -141,7 +160,7 @@ export const releaseOnWeeklyAccount = createServerFn({ method: "POST" })
     );
     const markup = shipments.reduce((sum, s) => sum + (s.markupCents ?? 0), 0);
     const total = shipments.reduce((sum, s) => sum + (s.customerRateCents ?? 0), 0);
-    const statementId = await ensureOpenStatement(context.userId);
+    const statementId = await ensureOpenStatement(context.userId, level);
 
     const orderRows = await sql`
       insert into orders (
@@ -149,7 +168,7 @@ export const releaseOnWeeklyAccount = createServerFn({ method: "POST" })
         billing_level, statement_id
       ) values (
         ${context.userId}, 'pending_payment', ${subtotal}, ${markup}, ${total}, ${shipments.length},
-        'weekly', ${statementId}
+        ${level}, ${statementId}
       ) returning *
     `;
     const order = mapOrder(orderRows[0]!);
@@ -165,7 +184,7 @@ export const releaseOnWeeklyAccount = createServerFn({ method: "POST" })
         user_id, order_id, amount_cents, status, method, card_brand,
         processor_ref, verified_at
       ) values (
-        ${context.userId}, ${order.id}, ${total}, 'verified', 'weekly', 'account',
+        ${context.userId}, ${order.id}, ${total}, 'verified', ${level}, 'account',
         ${`TERMS-${order.id}`}, now()
       ) returning id
     `;

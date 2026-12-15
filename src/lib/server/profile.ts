@@ -5,7 +5,7 @@ import { getSql } from "@/lib/db";
 import { requirePermission } from "@/lib/server/rbac";
 import { ensureRepresentatives } from "@/lib/server/reps";
 import { mapProfile } from "./map";
-import type { BillingLevel, Profile } from "@/lib/shipping/types";
+import { isAccountBilling, parseBillingLevel, type BillingLevel, type Profile } from "@/lib/shipping/types";
 
 async function accountEmail(sql: Awaited<ReturnType<typeof getSql>>, userId: string, fallback?: string | null) {
   try {
@@ -160,12 +160,13 @@ export const setCustomerBilling = createServerFn({ method: "POST" })
   .handler(async ({ context, data }) => {
     const sql = await getSql();
     await requirePermission(context.userId, "customers");
-    if (data.billingLevel !== "prepaid" && data.billingLevel !== "weekly") {
+    const level = parseBillingLevel(data.billingLevel);
+    if (!isAccountBilling(level) && level !== "prepaid") {
       throw new Error("Unknown billing level");
     }
     const rows = await sql`
       update profiles
-      set billing_level = ${data.billingLevel}, updated_at = now()
+      set billing_level = ${level}, updated_at = now()
       where user_id = ${data.userId}
       returning *
     `;

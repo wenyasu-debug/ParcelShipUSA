@@ -283,7 +283,15 @@ function MarkupRow({
       setCustomerBilling({ data: { userId, billingLevel: next } }),
     onSuccess: (_res, next) => {
       setLevel(next);
-      toast.success(next === "weekly" ? "Weekly billing on" : "Pay-before-print on");
+      toast.success(
+        next === "monthly"
+          ? "Monthly billing on"
+          : next === "biweekly"
+            ? "Bi-weekly billing on"
+            : next === "weekly"
+              ? "Weekly billing on"
+              : "Pay-before-print on",
+      );
       onSaved();
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Failed"),
@@ -307,6 +315,8 @@ function MarkupRow({
         >
           <option value="prepaid">Pay before print</option>
           <option value="weekly">Weekly bill</option>
+          <option value="biweekly">Bi-weekly bill</option>
+          <option value="monthly">Monthly bill</option>
         </Select>
       </td>
       <td className="px-3 py-3">
