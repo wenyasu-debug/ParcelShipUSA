@@ -93,7 +93,15 @@ function PrintOrder({ id }: { id: number }) {
               <DownloadLabelButtons
                 items={labeled
                   .filter((s) => s.labelPayload)
-                  .map((s) => ({ payload: s.labelPayload!, weightOz: s.weightOz }))}
+                  .map((s) => ({
+                    payload: {
+                      ...s.labelPayload!,
+                      lengthIn: s.lengthIn,
+                      widthIn: s.widthIn,
+                      heightIn: s.heightIn,
+                    },
+                    weightOz: s.weightOz,
+                  }))}
                 filenameBase={`waybill-order-${id}`}
                 showPrint
               />
@@ -102,14 +110,28 @@ function PrintOrder({ id }: { id: number }) {
           <PrintPreview
             labels={labeled
               .filter((s) => s.labelPayload)
-              .map((s) => ({ payload: s.labelPayload!, weightOz: s.weightOz }))}
+              .map((s) => ({
+                payload: {
+                  ...s.labelPayload!,
+                  lengthIn: s.lengthIn,
+                  widthIn: s.widthIn,
+                  heightIn: s.heightIn,
+                },
+                weightOz: s.weightOz,
+              }))}
           />
           <div className="print-root screen-hidden">
             {labeled.map((s) => (
               <div key={s.id} className="break-after-page">
                 <div className="letter-landscape-frame">
                   <div className="label-landscape-slot">
-                    <LabelSheet payload={s.labelPayload!} weightOz={s.weightOz} />
+                    <LabelSheet
+                      payload={s.labelPayload!}
+                      weightOz={s.weightOz}
+                      lengthIn={s.lengthIn}
+                      widthIn={s.widthIn}
+                      heightIn={s.heightIn}
+                    />
                   </div>
                   <p className="letter-fold">Fold / cut · portrait paper · landscape label on the top half</p>
                 </div>

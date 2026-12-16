@@ -17,12 +17,22 @@ function carrierOf(serviceName: string): string {
   return keys.find((key) => serviceName.toLowerCase().startsWith(key.toLowerCase())) ?? "";
 }
 
-export function labelView(payload: LabelPayload, weightOz?: number) {
+export function labelView(
+  payload: LabelPayload,
+  weightOz?: number,
+  size?: { lengthIn?: number | null; widthIn?: number | null; heightIn?: number | null },
+) {
   const carrier = carrierOf(payload.serviceName);
   const service = (carrier ? payload.serviceName.slice(carrier.length) : payload.serviceName)
     .replace(/^UPS\s+/i, "")
     .trim();
-  const weight = weightOz != null ? formatWeight(weightOz) : `${payload.billableLb} lb`;
+  const weightLb = weightOz != null ? formatWeight(weightOz) : `${payload.billableLb} lb`;
+  const length = size?.lengthIn ?? payload.lengthIn;
+  const width = size?.widthIn ?? payload.widthIn;
+  const height = size?.heightIn ?? payload.heightIn;
+  const dimensions =
+    length && width && height ? `${length}×${width}×${height} in` : "";
+  const weight = [weightLb, dimensions].filter(Boolean).join(" · ");
   return {
     carrier: carrier || "CARRIER",
     service: service || payload.serviceName,

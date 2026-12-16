@@ -121,6 +121,9 @@ export type LabelPayload = {
   to: AddressInput;
   shipDate: string;
   maxicodeSeed: string;
+  lengthIn?: number | null;
+  widthIn?: number | null;
+  heightIn?: number | null;
   source?: "ups" | "waybill";
   labelImageBase64?: string | null;
   labelImageFormat?: "GIF" | "PNG" | "ZPL" | null;

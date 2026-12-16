@@ -392,6 +392,9 @@ function StatementCharges({
                           {line.trackingNumber ?? "No tracking"}
                           {line.serviceName ? ` · ${line.serviceName}` : ""}
                           {line.destination ? ` · ${line.destination}` : ""}
+                          {line.lengthIn && line.widthIn && line.heightIn
+                            ? ` · ${line.lengthIn}×${line.widthIn}×${line.heightIn} in`
+                            : ""}
                         </span>
                         <span className="font-mono tabular-nums">{formatCents(line.amountCents)}</span>
                       </li>

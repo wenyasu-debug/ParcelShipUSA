@@ -59,14 +59,31 @@ function LabelDetail({ id }: { id: number }) {
             </Button>
           </div>
         </div>
-        <DownloadLabelButtons payload={s.labelPayload} weightOz={s.weightOz} showPrint={false} />
-        <PrintPreview labels={[{ payload: s.labelPayload, weightOz: s.weightOz }]} />
+        <DownloadLabelButtons
+          payload={{ ...s.labelPayload, lengthIn: s.lengthIn, widthIn: s.widthIn, heightIn: s.heightIn }}
+          weightOz={s.weightOz}
+          showPrint={false}
+        />
+        <PrintPreview
+          labels={[
+            {
+              payload: { ...s.labelPayload, lengthIn: s.lengthIn, widthIn: s.widthIn, heightIn: s.heightIn },
+              weightOz: s.weightOz,
+            },
+          ]}
+        />
       </div>
       <div className="print-root screen-hidden">
         <div className="break-after-page">
           <div className="letter-landscape-frame">
             <div className="label-landscape-slot">
-              <LabelSheet payload={s.labelPayload} weightOz={s.weightOz} />
+              <LabelSheet
+                payload={s.labelPayload}
+                weightOz={s.weightOz}
+                lengthIn={s.lengthIn}
+                widthIn={s.widthIn}
+                heightIn={s.heightIn}
+              />
             </div>
             <p className="letter-fold">Fold / cut · portrait paper · landscape label on the top half</p>
           </div>

@@ -12,10 +12,16 @@ import { cn } from "@/lib/cn";
 export function LabelSheet({
   payload,
   weightOz,
+  lengthIn,
+  widthIn,
+  heightIn,
   settings,
 }: {
   payload: LabelPayload;
   weightOz?: number;
+  lengthIn?: number | null;
+  widthIn?: number | null;
+  heightIn?: number | null;
   settings?: LabelSettings;
 }) {
   const q = useQuery({
@@ -41,7 +47,7 @@ export function LabelSheet({
     );
   }
 
-  const view = labelView(payload, weightOz);
+  const view = labelView(payload, weightOz, { lengthIn, widthIn, heightIn });
   const custom = settings != null && resolved.template !== "stock";
   const layout = resolved.template;
 

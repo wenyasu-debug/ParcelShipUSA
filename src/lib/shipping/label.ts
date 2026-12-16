@@ -103,6 +103,9 @@ export function buildLabelPayload(args: {
   billableLb: number;
   from: AddressInput;
   to: AddressInput;
+  lengthIn?: number | null;
+  widthIn?: number | null;
+  heightIn?: number | null;
 }): LabelPayload {
   const known = SERVICE_META[args.serviceCode as ServiceCode];
   return {
@@ -115,6 +118,9 @@ export function buildLabelPayload(args: {
     to: args.to,
     shipDate: new Date().toISOString().slice(0, 10),
     maxicodeSeed: args.trackingNumber,
+    lengthIn: args.lengthIn,
+    widthIn: args.widthIn,
+    heightIn: args.heightIn,
   };
 }
 

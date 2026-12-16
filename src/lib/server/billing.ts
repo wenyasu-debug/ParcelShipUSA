@@ -257,6 +257,9 @@ export type OperatorStatement = {
     trackingNumber: string | null;
     serviceName: string | null;
     destination: string;
+    lengthIn: number;
+    widthIn: number;
+    heightIn: number;
     amountCents: number;
     labeledAt: string | null;
   }[];
@@ -285,7 +288,7 @@ async function loadOperatorStatement(statementId: number): Promise<OperatorState
   const row = rows[0];
   const ships = await sql`
     select sh.id, sh.order_id, sh.tracking_number, sh.service_name, sh.to_city, sh.to_state, sh.to_postal,
-           sh.customer_rate_cents, sh.labeled_at
+           sh.customer_rate_cents, sh.labeled_at, sh.length_in, sh.width_in, sh.height_in
     from shipments sh
     join orders o on o.id = sh.order_id and o.user_id = sh.user_id
     where o.statement_id = ${statementId}
@@ -299,6 +302,9 @@ async function loadOperatorStatement(statementId: number): Promise<OperatorState
     trackingNumber: ship.tracking_number == null ? null : String(ship.tracking_number),
     serviceName: ship.service_name == null ? null : String(ship.service_name),
     destination: [ship.to_city, ship.to_state, ship.to_postal].filter(Boolean).join(", "),
+    lengthIn: Number(ship.length_in ?? 0),
+    widthIn: Number(ship.width_in ?? 0),
+    heightIn: Number(ship.height_in ?? 0),
     amountCents: Number(ship.customer_rate_cents ?? 0),
     labeledAt: ship.labeled_at == null ? null : String(ship.labeled_at),
   }));
@@ -368,11 +374,16 @@ export const sendStatementInvoice = createServerFn({ method: "POST" })
     const lines = statement.lines
       .map((line) => {
         const when = line.labeledAt ? formatDate(line.labeledAt) : "";
+        const size =
+          line.lengthIn && line.widthIn && line.heightIn
+            ? `${line.lengthIn}×${line.widthIn}×${line.heightIn} in`
+            : "";
         return [
           when,
           line.trackingNumber ?? "No tracking",
           line.serviceName ?? "",
           line.destination,
+          size,
           formatCents(line.amountCents),
         ]
           .filter(Boolean)

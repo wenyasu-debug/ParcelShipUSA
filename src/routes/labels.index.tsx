@@ -7,7 +7,7 @@ import { LabelSheet } from "@/components/label-sheet";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatCents, formatDate } from "@/lib/format";
+import { formatCents, formatDate, formatWeight } from "@/lib/format";
 import { formatTracking } from "@/lib/shipping/label";
 import { retryLabel } from "@/lib/server/checkout";
 import { releasePendingPaypalLabels } from "@/lib/server/paypal";
@@ -79,7 +79,13 @@ function Labels() {
           {items.map((s) => (
             <div key={s.id} className="grid min-w-0 gap-3">
               {s.labelPayload ? (
-                <LabelSheet payload={s.labelPayload} weightOz={s.weightOz} />
+                <LabelSheet
+                  payload={s.labelPayload}
+                  weightOz={s.weightOz}
+                  lengthIn={s.lengthIn}
+                  widthIn={s.widthIn}
+                  heightIn={s.heightIn}
+                />
               ) : (
                 <Card>
                   <CardContent className="grid gap-3 py-6">
@@ -119,6 +125,12 @@ function Labels() {
                   <div className="truncate font-mono text-xs text-muted-foreground">
                     {s.trackingNumber ? formatTracking(s.trackingNumber) : "No tracking yet"}
                   </div>
+                  <div className="truncate text-xs text-muted-foreground">
+                    {formatWeight(s.weightOz)}
+                    {s.lengthIn && s.widthIn && s.heightIn
+                      ? ` · ${s.lengthIn}×${s.widthIn}×${s.heightIn} in`
+                      : ""}
+                  </div>
                 </div>
                 <Badge variant={s.status === "labeled" ? "paid" : "warn"}>
                   {formatCents(s.customerRateCents)}
@@ -128,7 +140,12 @@ function Labels() {
                 {s.status === "labeled" && s.labelPayload ? (
                   <>
                     <DownloadLabelButtons
-                      payload={s.labelPayload}
+                      payload={{
+                        ...s.labelPayload,
+                        lengthIn: s.lengthIn,
+                        widthIn: s.widthIn,
+                        heightIn: s.heightIn,
+                      }}
                       weightOz={s.weightOz}
                       compact
                       showPrint={false}

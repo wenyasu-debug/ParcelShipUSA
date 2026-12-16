@@ -39,6 +39,9 @@ export async function mintLabel(s: ShipmentRow): Promise<{
       billableLb: s.billableLb ?? 1,
       from,
       to,
+      lengthIn: s.lengthIn,
+      widthIn: s.widthIn,
+      heightIn: s.heightIn,
     });
     payload.source = "ups";
     payload.labelImageBase64 = shipped.labelImageBase64;
@@ -58,6 +61,9 @@ export async function mintLabel(s: ShipmentRow): Promise<{
     billableLb: s.billableLb ?? 1,
     from,
     to,
+    lengthIn: s.lengthIn,
+    widthIn: s.widthIn,
+    heightIn: s.heightIn,
   });
   payload.source = "waybill";
   return { trackingNumber: tracking, payload, upsShipmentId: null };
