@@ -13,7 +13,7 @@ import type {
   RateQuote,
   ShipmentRow,
 } from "@/lib/shipping/types";
-import { orderReleasesLabels } from "@/lib/shipping/types";
+import { orderReleasesLabels, parseBillingLevel } from "@/lib/shipping/types";
 import { mapProfile, mapShipment, shipmentFrom, shipmentTo } from "./map";
 
 export type ShipmentDraftInput = {
@@ -253,12 +253,43 @@ export const listCart = createServerFn({ method: "GET" })
     return rows.map(mapShipment);
   });
 
+export type ListedShipment = ShipmentRow & {
+  accountName: string | null;
+  billingLevel: ReturnType<typeof parseBillingLevel> | null;
+};
+
+async function viewerIsOperator(sql: Awaited<ReturnType<typeof getSql>>, userId: string) {
+  const me = await sql`select role from profiles where user_id = ${userId} limit 1`;
+  return me[0]?.role === "operator";
+}
+
 export const listShipments = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .validator((data?: { status?: string | string[] }) => data ?? {})
-  .handler(async ({ context, data }): Promise<ShipmentRow[]> => {
+  .handler(async ({ context, data }): Promise<ListedShipment[]> => {
     const sql = await getSql();
     const statuses = Array.isArray(data.status) ? data.status : data.status ? [data.status] : [];
+    const labelView = statuses.length > 0 && statuses.every((status) => status === "labeled" || status === "paid");
+    if (labelView && (await viewerIsOperator(sql, context.userId))) {
+      const rows = await sql.query(
+        `select s.*,
+                coalesce(nullif(p.company_name, ''), nullif(p.display_name, ''), p.email) as account_name,
+                o.billing_level
+         from shipments s
+         join orders o on o.id = s.order_id and o.user_id = s.user_id
+         left join profiles p on p.user_id = s.user_id
+         where s.status = any($1::text[])
+           and o.status in ('paid', 'on_account')
+         order by coalesce(s.labeled_at, s.created_at) desc
+         limit 200`,
+        [statuses],
+      );
+      return rows.map((row) => ({
+        ...mapShipment(row),
+        accountName: row.account_name == null || row.account_name === "" ? null : String(row.account_name),
+        billingLevel: parseBillingLevel(row.billing_level),
+      }));
+    }
     if (statuses.length > 0) {
       const rows = await sql.query(
         `select * from shipments
@@ -267,7 +298,7 @@ export const listShipments = createServerFn({ method: "GET" })
          limit 200`,
         [context.userId, statuses],
       );
-      return rows.map(mapShipment);
+      return rows.map((row) => ({ ...mapShipment(row), accountName: null, billingLevel: null }));
     }
     const rows = await sql`
       select * from shipments
@@ -275,7 +306,7 @@ export const listShipments = createServerFn({ method: "GET" })
       order by created_at desc
       limit 200
     `;
-    return rows.map(mapShipment);
+    return rows.map((row) => ({ ...mapShipment(row), accountName: null, billingLevel: null }));
   });
 
 export const getShipment = createServerFn({ method: "GET" })
@@ -283,19 +314,25 @@ export const getShipment = createServerFn({ method: "GET" })
   .validator((id: number) => id)
   .handler(async ({ context, data: id }): Promise<ShipmentRow> => {
     const sql = await getSql();
-    const rows = await sql`
-      select * from shipments where id = ${id} and user_id = ${context.userId}
-    `;
+    const operator = await viewerIsOperator(sql, context.userId);
+    const rows = operator
+      ? await sql`select * from shipments where id = ${id}`
+      : await sql`select * from shipments where id = ${id} and user_id = ${context.userId}`;
     if (!rows[0]) throw new Error("Shipment not found");
     const s = mapShipment(rows[0]);
     if (s.status !== "labeled" || !s.trackingNumber) {
       return { ...s, trackingNumber: null, labelPayload: null };
     }
     if (s.orderId) {
-      const paid = await sql`
-        select status from orders
-        where id = ${s.orderId} and user_id = ${context.userId}
-      `;
+      const paid = operator
+        ? await sql`
+            select status from orders
+            where id = ${s.orderId} and user_id = ${s.userId} and status in ('paid', 'on_account')
+          `
+        : await sql`
+            select status from orders
+            where id = ${s.orderId} and user_id = ${context.userId}
+          `;
       if (!orderReleasesLabels(String(paid[0]?.status ?? ""))) {
         return { ...s, trackingNumber: null, labelPayload: null };
       }

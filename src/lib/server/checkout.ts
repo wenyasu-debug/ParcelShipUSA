@@ -102,16 +102,25 @@ export const getOrder = createServerFn({ method: "GET" })
   .validator((id: number) => id)
   .handler(async ({ context, data: id }) => {
     const sql = await getSql();
-    const orders = await sql`
-      select o.*, p.card_last4, p.card_brand, p.status as payment_status, p.processor_ref
-      from orders o
-      left join payments p on p.id = o.payment_id
-      where o.id = ${id} and o.user_id = ${context.userId}
-    `;
+    const me = await sql`select role from profiles where user_id = ${context.userId} limit 1`;
+    const operator = me[0]?.role === "operator";
+    const orders = operator
+      ? await sql`
+          select o.*, p.card_last4, p.card_brand, p.status as payment_status, p.processor_ref
+          from orders o
+          left join payments p on p.id = o.payment_id
+          where o.id = ${id} and o.status in ('paid', 'on_account')
+        `
+      : await sql`
+          select o.*, p.card_last4, p.card_brand, p.status as payment_status, p.processor_ref
+          from orders o
+          left join payments p on p.id = o.payment_id
+          where o.id = ${id} and o.user_id = ${context.userId}
+        `;
     if (!orders[0]) throw new Error("Order not found");
     const order = mapOrder(orders[0]);
     const shipRows = await sql`
-      select * from shipments where order_id = ${id} and user_id = ${context.userId} order by id
+      select * from shipments where order_id = ${id} and user_id = ${order.userId} order by id
     `;
     const shipments = shipRows.map(mapShipment).map((s) => {
       if (!orderReleasesLabels(order.status) || s.status !== "labeled") {
@@ -133,12 +142,13 @@ export const retryLabel = createServerFn({ method: "POST" })
   .validator((id: number) => id)
   .handler(async ({ context, data: id }): Promise<ShipmentRow> => {
     const sql = await getSql();
+    const me = await sql`select role from profiles where user_id = ${context.userId} limit 1`;
+    const operator = me[0]?.role === "operator";
     const rows = await sql`
       select s.* from shipments s
-      join orders o on o.id = s.order_id
+      join orders o on o.id = s.order_id and o.user_id = s.user_id
       where s.id = ${id}
-        and s.user_id = ${context.userId}
-        and o.user_id = ${context.userId}
+        and (${operator} or s.user_id = ${context.userId})
         and o.status in ('paid', 'on_account')
         and s.status = 'paid'
         and s.tracking_number is null
@@ -146,7 +156,7 @@ export const retryLabel = createServerFn({ method: "POST" })
     if (!rows[0]) throw new Error("No paid shipment waiting for a label.");
     const s = mapShipment(rows[0]);
     const profile = await sql`
-      select rep_id, commission_percent from profiles where user_id = ${context.userId} limit 1
+      select rep_id, commission_percent from profiles where user_id = ${s.userId} limit 1
     `;
     try {
       const minted = await mintLabel(s);
@@ -161,7 +171,7 @@ export const retryLabel = createServerFn({ method: "POST" })
           rep_id = ${profile[0]?.rep_id ?? null},
           commission_percent = ${profile[0]?.commission_percent ?? 3},
           updated_at = now()
-        where id = ${s.id} and user_id = ${context.userId} and tracking_number is null
+        where id = ${s.id} and user_id = ${s.userId} and tracking_number is null
         returning *
       `;
       if (!updated[0]) throw new Error("Label could not be saved.");
@@ -170,7 +180,7 @@ export const retryLabel = createServerFn({ method: "POST" })
       const reason = err instanceof Error ? err.message : "Carrier label request failed.";
       await sql`
         update shipments set label_error = ${reason}, updated_at = now()
-        where id = ${s.id} and user_id = ${context.userId}
+        where id = ${s.id} and user_id = ${s.userId}
       `;
       throw new Error(reason);
     }

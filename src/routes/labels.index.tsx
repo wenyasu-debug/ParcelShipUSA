@@ -12,6 +12,8 @@ import { formatTracking } from "@/lib/shipping/label";
 import { retryLabel } from "@/lib/server/checkout";
 import { releasePendingPaypalLabels } from "@/lib/server/paypal";
 import { listShipments } from "@/lib/server/shipments";
+import { getMyProfile } from "@/lib/server/profile";
+import { isAccountBilling } from "@/lib/shipping/types";
 import { useI18n } from "@/lib/i18n";
 
 export const Route = createFileRoute("/labels/")({ component: Labels });
@@ -39,6 +41,8 @@ function Labels() {
       cancel = true;
     };
   }, [qc]);
+  const me = useQuery({ queryKey: ["profile"], queryFn: () => getMyProfile() });
+  const operator = me.data?.role === "operator";
   const items = q.data ?? [];
   const retryMut = useMutation({
     mutationFn: (id: number) => retryLabel({ data: id }),
@@ -55,7 +59,9 @@ function Labels() {
         <div>
           <p className="text-xs tracking-[0.2em] uppercase text-muted-foreground">{t("nav.labels")}</p>
           <h1 className="mt-1 font-display text-3xl font-medium">{t("page.labels")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{t("labels.lead")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {operator ? t("labels.operatorLead") : t("labels.lead")}
+          </p>
         </div>
         <Button asChild variant="outline">
           <Link to="/ship">{t("page.ship")}</Link>
@@ -98,6 +104,18 @@ function Labels() {
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <div className="truncate text-sm font-medium">{s.toName}</div>
+                  {operator && s.accountName ? (
+                    <div className="truncate text-xs text-muted-foreground">
+                      {s.accountName}
+                      {s.billingLevel && isAccountBilling(s.billingLevel)
+                        ? s.billingLevel === "monthly"
+                          ? " · Monthly bill"
+                          : s.billingLevel === "biweekly"
+                            ? " · Bi-weekly bill"
+                            : " · Weekly bill"
+                        : " · Paid"}
+                    </div>
+                  ) : null}
                   <div className="truncate font-mono text-xs text-muted-foreground">
                     {s.trackingNumber ? formatTracking(s.trackingNumber) : "No tracking yet"}
                   </div>
