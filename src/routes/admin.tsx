@@ -19,8 +19,8 @@ import {
   setDefaultMarkup,
 } from "@/lib/server/profile";
 import { Select } from "@/components/ui/select";
-import { formatCents } from "@/lib/format";
-import type { BillingLevel } from "@/lib/shipping/types";
+import { formatCents, formatDate } from "@/lib/format";
+import { isAccountBilling, type BillingLevel } from "@/lib/shipping/types";
 import { getPaypalPayee, savePaypalPayee } from "@/lib/server/paypal";
 import { PAYPAL_EMAIL } from "@/lib/brand";
 import { useI18n } from "@/lib/i18n";
@@ -152,8 +152,7 @@ function Admin() {
             </Button>
           </form>
           <p className="mt-3 text-xs text-muted-foreground">
-            Cart and weekly statement charges are sent to this PayPal account. Labels stay locked
-            until PayPal confirms the payment.
+            Cart and statement charges are sent to this PayPal account. Labels on a statement print now. Prepaid labels stay locked until PayPal confirms the payment.
           </p>
         </CardContent>
       </Card>
@@ -210,7 +209,86 @@ function Admin() {
             </table>
           </div>
         ) : null}
+        <StatementCharges rows={list.data?.statementCharges ?? []} />
       </section>
+    </div>
+  );
+}
+
+function billingName(level: BillingLevel): string {
+  if (level === "monthly") return "Monthly bill";
+  if (level === "biweekly") return "Bi-weekly bill";
+  if (level === "weekly") return "Weekly bill";
+  return "Pay before print";
+}
+
+function StatementCharges({
+  rows,
+}: {
+  rows: {
+    id: number;
+    customer: string;
+    email: string | null;
+    billingLevel: BillingLevel;
+    status: string;
+    statementStatus: string | null;
+    totalCents: number;
+    shipmentCount: number;
+    createdAt: string;
+    periodStart: string;
+  }[];
+}) {
+  return (
+    <div className="mt-6 grid gap-3">
+      <div>
+        <h2 className="font-display text-xl font-medium">Statement transactions</h2>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Weekly, bi-weekly, and monthly charges are listed here for the operator. A monthly account’s labels stay on the open month until that statement is paid.
+        </p>
+      </div>
+      {rows.length === 0 ? (
+        <Card>
+          <CardContent className="py-8 text-sm text-muted-foreground">No statement charges yet.</CardContent>
+        </Card>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-border">
+          <table className="w-full min-w-[46rem] text-left text-sm">
+            <thead className="border-b border-border bg-secondary/50 text-xs tracking-wide text-muted-foreground uppercase">
+              <tr>
+                <th className="px-3 py-2 font-medium">Customer</th>
+                <th className="px-3 py-2 font-medium">Billing</th>
+                <th className="px-3 py-2 font-medium">Period</th>
+                <th className="px-3 py-2 font-medium">Labels</th>
+                <th className="px-3 py-2 font-medium">Amount</th>
+                <th className="px-3 py-2 font-medium">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row) => {
+                const open = row.status === "on_account" && row.statementStatus !== "paid";
+                return (
+                  <tr key={row.id} className="border-b border-border last:border-0">
+                    <td className="px-3 py-3">
+                      <div className="font-medium">{row.customer}</div>
+                      <div className="text-xs text-muted-foreground">
+                        Order {row.id}
+                        {row.createdAt ? ` · ${formatDate(row.createdAt)}` : ""}
+                      </div>
+                    </td>
+                    <td className="px-3 py-3">{billingName(row.billingLevel)}</td>
+                    <td className="px-3 py-3">{row.periodStart ? formatDate(row.periodStart) : "—"}</td>
+                    <td className="px-3 py-3 tabular-nums">{row.shipmentCount}</td>
+                    <td className="px-3 py-3 font-mono tabular-nums">{formatCents(row.totalCents)}</td>
+                    <td className="px-3 py-3">
+                      <Badge variant={open ? "warn" : "paid"}>{open ? "Open" : "Paid"}</Badge>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
@@ -303,6 +381,7 @@ function MarkupRow({
         <div className="text-xs text-muted-foreground">
           {email || role}
           {email ? ` · ${role}` : ""}
+          {isAccountBilling(billingLevel) ? ` · ${billingName(billingLevel)}` : ""}
           {openCents > 0 ? ` · open ${formatCents(openCents)}` : ""}
         </div>
       </td>

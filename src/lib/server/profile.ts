@@ -7,6 +7,12 @@ import { ensureRepresentatives } from "@/lib/server/reps";
 import { mapProfile } from "./map";
 import { isAccountBilling, parseBillingLevel, type BillingLevel, type Profile } from "@/lib/shipping/types";
 
+function periodYmd(value: unknown): string {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
+  const match = String(value ?? "").match(/\d{4}-\d{2}-\d{2}/);
+  return match ? match[0] : "";
+}
+
 async function accountEmail(sql: Awaited<ReturnType<typeof getSql>>, userId: string, fallback?: string | null) {
   try {
     const rows = await sql`select email from "user" where id = ${userId} limit 1`;
@@ -111,12 +117,41 @@ export const listCustomers = createServerFn({ method: "GET" })
       group by user_id
     `;
     const openByUser = new Map(open.map((row) => [String(row.user_id), Number(row.open_cents)]));
+    const charges = await sql`
+      select o.id, o.user_id, o.total_cents, o.shipment_count, o.status, o.billing_level,
+             o.created_at, s.week_start, s.status as statement_status,
+             p.email, p.display_name, p.company_name
+      from orders o
+      join profiles p on p.user_id = o.user_id
+      left join statements s on s.id = o.statement_id
+      where o.billing_level in ('weekly', 'biweekly', 'monthly')
+         or o.status = 'on_account'
+      order by o.created_at desc
+      limit 200
+    `;
     return {
       customers: rows.map((row) => ({
         ...mapProfile(row),
         openCents: openByUser.get(String(row.user_id)) ?? 0,
       })),
       defaultMarkupPercent: Number(settings[0]?.default_markup_percent ?? 15),
+      statementCharges: charges.map((row) => ({
+        id: Number(row.id),
+        userId: String(row.user_id),
+        customer:
+          String(row.company_name ?? "").trim() ||
+          String(row.display_name ?? "").trim() ||
+          String(row.email ?? "").trim() ||
+          String(row.user_id),
+        email: row.email == null ? null : String(row.email),
+        billingLevel: parseBillingLevel(row.billing_level),
+        status: String(row.status),
+        statementStatus: row.statement_status == null ? null : String(row.statement_status),
+        totalCents: Number(row.total_cents ?? 0),
+        shipmentCount: Number(row.shipment_count ?? 0),
+        createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at ?? ""),
+        periodStart: periodYmd(row.week_start),
+      })),
     };
   });
 
