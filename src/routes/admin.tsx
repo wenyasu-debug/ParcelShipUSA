@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getUpsStatus, type UpsStatus } from "@/lib/server/ups";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/app-shell";
 import { AuthGate } from "@/components/auth-gate";
@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { operatorStatement, sendStatementInvoice } from "@/lib/server/billing";
 import {
   listCustomers,
   setCustomerBilling,
@@ -236,14 +237,42 @@ function StatementCharges({
     shipmentCount: number;
     createdAt: string;
     periodStart: string;
+    dueAt: string;
+    statementId: number | null;
   }[];
 }) {
+  const [openId, setOpenId] = useState<number | null>(null);
+  const groups = useMemo(() => {
+    const byStatement = new Map<number, typeof rows>();
+    const loose: typeof rows = [];
+    for (const row of rows) {
+      if (row.statementId == null) {
+        loose.push(row);
+        continue;
+      }
+      const list = byStatement.get(row.statementId) ?? [];
+      list.push(row);
+      byStatement.set(row.statementId, list);
+    }
+    return { statements: [...byStatement.entries()], loose };
+  }, [rows]);
+  const detail = useQuery({
+    queryKey: ["operator-statement", openId],
+    queryFn: () => operatorStatement({ data: openId! }),
+    enabled: openId != null,
+  });
+  const send = useMutation({
+    mutationFn: (statementId: number) => sendStatementInvoice({ data: { statementId } }),
+    onSuccess: (res) => toast.success(`Invoice sent to ${res.email}`),
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Could not send the invoice"),
+  });
+
   return (
     <div className="mt-6 grid gap-3">
       <div>
-        <h2 className="font-display text-xl font-medium">Statement transactions</h2>
+        <h2 className="font-display text-xl font-medium">Customer statements</h2>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          Weekly, bi-weekly, and monthly charges are listed here for the operator. A monthly account’s labels stay on the open month until that statement is paid.
+          Open a weekly, bi-weekly, or monthly statement to see its labels. Send an invoice when the customer should pay.
         </p>
       </div>
       {rows.length === 0 ? (
@@ -252,7 +281,7 @@ function StatementCharges({
         </Card>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border">
-          <table className="w-full min-w-[46rem] text-left text-sm">
+          <table className="w-full min-w-[52rem] text-left text-sm">
             <thead className="border-b border-border bg-secondary/50 text-xs tracking-wide text-muted-foreground uppercase">
               <tr>
                 <th className="px-3 py-2 font-medium">Customer</th>
@@ -261,27 +290,67 @@ function StatementCharges({
                 <th className="px-3 py-2 font-medium">Labels</th>
                 <th className="px-3 py-2 font-medium">Amount</th>
                 <th className="px-3 py-2 font-medium">Status</th>
+                <th className="px-3 py-2 font-medium" />
               </tr>
             </thead>
             <tbody>
-              {rows.map((row) => {
-                const open = row.status === "on_account" && row.statementStatus !== "paid";
+              {groups.statements.map(([statementId, charges]) => {
+                const first = charges[0]!;
+                const open = charges.some((row) => row.status === "on_account") && first.statementStatus !== "paid";
+                const amount = charges.reduce((sum, row) => sum + row.totalCents, 0);
+                const labels = charges.reduce((sum, row) => sum + row.shipmentCount, 0);
                 return (
-                  <tr key={row.id} className="border-b border-border last:border-0">
+                  <tr key={statementId} className="border-b border-border last:border-0">
                     <td className="px-3 py-3">
-                      <div className="font-medium">{row.customer}</div>
-                      <div className="text-xs text-muted-foreground">
-                        Order {row.id}
-                        {row.createdAt ? ` · ${formatDate(row.createdAt)}` : ""}
+                      <div className="font-medium">{first.customer}</div>
+                      <div className="text-xs text-muted-foreground">{first.email ?? "No email"}</div>
+                    </td>
+                    <td className="px-3 py-3">{billingName(first.billingLevel)}</td>
+                    <td className="px-3 py-3">
+                      {first.periodStart ? formatDate(first.periodStart) : "—"}
+                      {first.dueAt ? (
+                        <div className="text-xs text-muted-foreground">Due {formatDate(first.dueAt)}</div>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-3 tabular-nums">{labels}</td>
+                    <td className="px-3 py-3 font-mono tabular-nums">{formatCents(amount)}</td>
+                    <td className="px-3 py-3">
+                      <Badge variant={open ? "warn" : "paid"}>{open ? "Open" : "Paid"}</Badge>
+                    </td>
+                    <td className="px-3 py-3">
+                      <div className="flex flex-wrap gap-2">
+                        <Button type="button" size="sm" variant="outline" onClick={() => setOpenId(statementId)}>
+                          View
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={!first.email || send.isPending}
+                          onClick={() => send.mutate(statementId)}
+                        >
+                          {open ? "Send invoice" : "Send receipt"}
+                        </Button>
                       </div>
                     </td>
+                  </tr>
+                );
+              })}
+              {groups.loose.map((row) => {
+                const open = row.status === "on_account";
+                return (
+                  <tr key={`order-${row.id}`} className="border-b border-border last:border-0">
+                    <td className="px-3 py-3">
+                      <div className="font-medium">{row.customer}</div>
+                      <div className="text-xs text-muted-foreground">Order {row.id}</div>
+                    </td>
                     <td className="px-3 py-3">{billingName(row.billingLevel)}</td>
-                    <td className="px-3 py-3">{row.periodStart ? formatDate(row.periodStart) : "—"}</td>
+                    <td className="px-3 py-3">{row.createdAt ? formatDate(row.createdAt) : "—"}</td>
                     <td className="px-3 py-3 tabular-nums">{row.shipmentCount}</td>
                     <td className="px-3 py-3 font-mono tabular-nums">{formatCents(row.totalCents)}</td>
                     <td className="px-3 py-3">
                       <Badge variant={open ? "warn" : "paid"}>{open ? "Open" : "Paid"}</Badge>
                     </td>
+                    <td className="px-3 py-3" />
                   </tr>
                 );
               })}
@@ -289,6 +358,51 @@ function StatementCharges({
           </table>
         </div>
       )}
+      {openId != null ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>
+              {detail.data
+                ? `${detail.data.customer} · ${billingName(detail.data.billingLevel)}`
+                : "Statement"}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-3">
+            {detail.isPending ? <p className="text-sm text-muted-foreground">Loading statement…</p> : null}
+            {detail.isError ? (
+              <p className="text-sm text-destructive">
+                {detail.error instanceof Error ? detail.error.message : "Could not open this statement."}
+              </p>
+            ) : null}
+            {detail.data ? (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  {detail.data.periodStart ? `Period starting ${formatDate(detail.data.periodStart)}` : "Statement"}
+                  {detail.data.dueAt ? ` · due ${formatDate(detail.data.dueAt)}` : ""}
+                  {" · "}
+                  {formatCents(detail.data.totalCents)}
+                </p>
+                {detail.data.lines.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">No labels on this statement.</p>
+                ) : (
+                  <ul className="grid gap-2 text-sm">
+                    {detail.data.lines.map((line) => (
+                      <li key={line.shipmentId} className="flex flex-wrap items-baseline justify-between gap-3">
+                        <span>
+                          {line.trackingNumber ?? "No tracking"}
+                          {line.serviceName ? ` · ${line.serviceName}` : ""}
+                          {line.destination ? ` · ${line.destination}` : ""}
+                        </span>
+                        <span className="font-mono tabular-nums">{formatCents(line.amountCents)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : null}
+          </CardContent>
+        </Card>
+      ) : null}
     </div>
   );
 }

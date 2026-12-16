@@ -119,7 +119,7 @@ export const listCustomers = createServerFn({ method: "GET" })
     const openByUser = new Map(open.map((row) => [String(row.user_id), Number(row.open_cents)]));
     const charges = await sql`
       select o.id, o.user_id, o.total_cents, o.shipment_count, o.status, o.billing_level,
-             o.created_at, s.week_start, s.status as statement_status,
+             o.created_at, o.statement_id, s.week_start, s.due_at, s.status as statement_status,
              p.email, p.display_name, p.company_name
       from orders o
       join profiles p on p.user_id = o.user_id
@@ -151,6 +151,8 @@ export const listCustomers = createServerFn({ method: "GET" })
         shipmentCount: Number(row.shipment_count ?? 0),
         createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : String(row.created_at ?? ""),
         periodStart: periodYmd(row.week_start),
+        dueAt: periodYmd(row.due_at),
+        statementId: row.statement_id == null ? null : Number(row.statement_id),
       })),
     };
   });

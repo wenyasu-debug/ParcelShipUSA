@@ -1,6 +1,10 @@
 import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
+import { CONTACT_EMAIL, CONTACT_PHONE, SITE_URL } from "@/lib/brand";
 import { getSql } from "@/lib/db";
+import { formatCents, formatDate } from "@/lib/format";
+import { requirePermission } from "@/lib/server/rbac";
+import { paypalCheckoutUrl } from "@/lib/shipping/paypal";
 import { mintShipmentsAfterVerify } from "./checkout";
 import { mapOrder, mapShipment } from "./map";
 import { isAccountBilling, parseBillingLevel, type BillingLevel } from "@/lib/shipping/types";
@@ -236,4 +240,178 @@ export const settleWeeklyStatement = createServerFn({ method: "POST" })
   .validator((data: { statementId: number }) => data)
   .handler(async () => {
     throw new Error("Card payment is turned off. Pay the statement with PayPal.");
+  });
+
+export type OperatorStatement = {
+  id: number;
+  status: "open" | "paid";
+  billingLevel: BillingLevel;
+  periodStart: string;
+  dueAt: string;
+  totalCents: number;
+  customer: string;
+  email: string | null;
+  lines: {
+    shipmentId: number;
+    orderId: number;
+    trackingNumber: string | null;
+    serviceName: string | null;
+    destination: string;
+    amountCents: number;
+    labeledAt: string | null;
+  }[];
+};
+
+function ymd(value: unknown): string {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
+  const match = String(value ?? "").match(/\d{4}-\d{2}-\d{2}/);
+  return match ? match[0] : "";
+}
+
+async function loadOperatorStatement(statementId: number): Promise<OperatorStatement & { userId: string }> {
+  const sql = await getSql();
+  if (!Number.isFinite(statementId) || statementId <= 0) throw new Error("Choose a statement.");
+  if (await sql`select id from statements where id = ${statementId} and status = 'open'`.then((rows) => rows[0])) {
+    await refreshStatement(statementId);
+  }
+  const rows = await sql`
+    select s.*, p.email, p.display_name, p.company_name
+    from statements s
+    join profiles p on p.user_id = s.user_id
+    where s.id = ${statementId}
+    limit 1
+  `;
+  if (!rows[0]) throw new Error("Statement not found.");
+  const row = rows[0];
+  const ships = await sql`
+    select sh.id, sh.order_id, sh.tracking_number, sh.service_name, sh.to_city, sh.to_state, sh.to_postal,
+           sh.customer_rate_cents, sh.labeled_at
+    from shipments sh
+    join orders o on o.id = sh.order_id and o.user_id = sh.user_id
+    where o.statement_id = ${statementId}
+      and o.status in ('on_account', 'paid')
+      and sh.status in ('labeled', 'paid')
+    order by sh.id asc
+  `;
+  const lines = ships.map((ship) => ({
+    shipmentId: Number(ship.id),
+    orderId: Number(ship.order_id),
+    trackingNumber: ship.tracking_number == null ? null : String(ship.tracking_number),
+    serviceName: ship.service_name == null ? null : String(ship.service_name),
+    destination: [ship.to_city, ship.to_state, ship.to_postal].filter(Boolean).join(", "),
+    amountCents: Number(ship.customer_rate_cents ?? 0),
+    labeledAt: ship.labeled_at == null ? null : String(ship.labeled_at),
+  }));
+  const totalCents = lines.reduce((sum, line) => sum + line.amountCents, 0);
+  return {
+    id: Number(row.id),
+    userId: String(row.user_id),
+    status: String(row.status) === "paid" ? "paid" : "open",
+    billingLevel: parseBillingLevel(row.billing_level),
+    periodStart: ymd(row.week_start),
+    dueAt: ymd(row.due_at),
+    totalCents,
+    customer:
+      String(row.company_name ?? "").trim() ||
+      String(row.display_name ?? "").trim() ||
+      String(row.email ?? "").trim() ||
+      "Customer",
+    email: row.email == null || String(row.email).trim() === "" ? null : String(row.email).trim(),
+    lines,
+  };
+}
+
+export const operatorStatement = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .validator((statementId: number) => statementId)
+  .handler(async ({ context, data }): Promise<OperatorStatement> => {
+    await requirePermission(context.userId, "customers");
+    const statement = await loadOperatorStatement(data);
+    const { userId: _userId, ...view } = statement;
+    return view;
+  });
+
+export const sendStatementInvoice = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((data: { statementId: number }) => data)
+  .handler(async ({ context, data }) => {
+    await requirePermission(context.userId, "customers");
+    const statement = await loadOperatorStatement(data.statementId);
+    if (!statement.email) throw new Error("This customer has no email address.");
+    if (statement.lines.length === 0 || statement.totalCents <= 0) {
+      throw new Error("This statement has no charges to invoice.");
+    }
+    const key = process.env.RESEND_API_KEY?.trim();
+    if (!key) throw new Error("Invoice email is not set up yet. Write to info@parcelshipusa.com.");
+    const sql = await getSql();
+    const payeeRows = await sql`select paypal_email from platform_settings where id = 1`;
+    const payee = String(payeeRows[0]?.paypal_email ?? "").trim();
+    const open = statement.status === "open";
+    const payUrl = open
+      ? paypalCheckoutUrl({
+          email: payee,
+          amountCents: statement.totalCents,
+          itemName: `Parcelship USA statement ${statement.id}`,
+          custom: `statement-${statement.id}`,
+          returnUrl: `${SITE_URL}/billing?paypal=return`,
+          cancelUrl: `${SITE_URL}/billing?paypal=cancel`,
+        })
+      : null;
+    const period = statement.periodStart ? formatDate(statement.periodStart) : `statement ${statement.id}`;
+    const due = statement.dueAt ? formatDate(statement.dueAt) : "";
+    const level =
+      statement.billingLevel === "monthly"
+        ? "Monthly bill"
+        : statement.billingLevel === "biweekly"
+          ? "Bi-weekly bill"
+          : "Weekly bill";
+    const lines = statement.lines
+      .map((line) => {
+        const when = line.labeledAt ? formatDate(line.labeledAt) : "";
+        return [
+          when,
+          line.trackingNumber ?? "No tracking",
+          line.serviceName ?? "",
+          line.destination,
+          formatCents(line.amountCents),
+        ]
+          .filter(Boolean)
+          .join(" · ");
+      })
+      .join("\n");
+    const from = process.env.RESET_EMAIL_FROM?.trim() || "Parcelship USA <info@parcelshipusa.com>";
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from,
+        to: [statement.email],
+        subject: `${open ? "Invoice" : "Receipt"} · ${level} · ${period}`,
+        text: [
+          "Parcelship USA",
+          `${open ? "Invoice" : "Receipt"} · ${level}`,
+          `Customer: ${statement.customer}`,
+          `Period starting ${period}`,
+          due ? `Due ${due}` : "",
+          "",
+          lines,
+          "",
+          `Total ${formatCents(statement.totalCents)}`,
+          "",
+          open
+            ? `Pay with PayPal: ${payUrl}`
+            : "This statement is paid. No payment is due.",
+          `Or sign in and open the statement: ${SITE_URL}/billing`,
+          "",
+          `${CONTACT_EMAIL} · ${CONTACT_PHONE}`,
+        ]
+          .filter((line) => line !== "")
+          .join("\n"),
+      }),
+    });
+    if (!res.ok) throw new Error(`Could not send the invoice (${res.status}).`);
+    return { email: statement.email, statementId: statement.id };
   });
