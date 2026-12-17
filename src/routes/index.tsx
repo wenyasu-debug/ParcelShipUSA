@@ -65,7 +65,7 @@ function Home() {
           </ul>
           <h1 className="mt-2 font-display text-[2rem] leading-[1.15] font-medium tracking-tight text-ink sm:text-4xl md:text-5xl">
             <span className="block">{t("home.quote")}</span>
-            <span className="mt-1 block text-[1.35rem] leading-snug sm:text-2xl md:text-3xl">{t("home.save")}</span>
+            <span className="mt-1 block">{t("home.save")}</span>
             <span className="mt-1 block">{t("home.quote2")}</span>
           </h1>
           <h2 className="mt-4 font-display text-2xl leading-snug font-medium text-ink md:text-3xl">
