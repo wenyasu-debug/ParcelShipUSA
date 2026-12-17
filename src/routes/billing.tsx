@@ -7,7 +7,7 @@ import { PaymentForm } from "@/components/payment-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { formatCents, formatDate } from "@/lib/format";
+import { formatCents, formatDate, formatWeight } from "@/lib/format";
 import { listStatements } from "@/lib/server/billing";
 import { getPaypalPayee, startPaypalStatement } from "@/lib/server/paypal";
 import { paypalCheckoutUrl } from "@/lib/shipping/paypal";
@@ -126,20 +126,38 @@ function Billing() {
                     ) : null}
                   </div>
                   <ul className="grid gap-1 text-sm">
-                    {s.orders.map((o) => (
-                      <li key={o.id} className="flex justify-between gap-3 text-muted-foreground">
-                        <Link
-                          to="/print/$orderId"
-                          params={{ orderId: String(o.id) }}
-                          className="text-foreground underline-offset-4 hover:underline"
-                        >
-                          Order {o.id} · {o.shipmentCount} labels
-                        </Link>
-                        <span className="font-mono tabular-nums text-foreground">
-                          {formatCents(o.totalCents)}
-                        </span>
-                      </li>
-                    ))}
+                    {s.orders.flatMap((o) =>
+                      o.labels.length > 0
+                        ? o.labels.map((label) => (
+                            <li key={label.id} className="flex justify-between gap-3 text-muted-foreground">
+                              <Link
+                                to="/print/$orderId"
+                                params={{ orderId: String(o.id) }}
+                                className="text-foreground underline-offset-4 hover:underline"
+                              >
+                                {label.trackingNumber ?? `Order ${o.id}`}
+                                {label.weightOz ? ` · ${formatWeight(label.weightOz)}` : ""}
+                              </Link>
+                              <span className="font-mono tabular-nums text-foreground">
+                                {formatCents(label.amountCents)}
+                              </span>
+                            </li>
+                          ))
+                        : [
+                            <li key={o.id} className="flex justify-between gap-3 text-muted-foreground">
+                              <Link
+                                to="/print/$orderId"
+                                params={{ orderId: String(o.id) }}
+                                className="text-foreground underline-offset-4 hover:underline"
+                              >
+                                Order {o.id} · {o.shipmentCount} labels
+                              </Link>
+                              <span className="font-mono tabular-nums text-foreground">
+                                {formatCents(o.totalCents)}
+                              </span>
+                            </li>,
+                          ],
+                    )}
                   </ul>
                   {payingId === s.id ? (
                     <PaymentForm

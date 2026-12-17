@@ -20,7 +20,7 @@ import {
   setDefaultMarkup,
 } from "@/lib/server/profile";
 import { Select } from "@/components/ui/select";
-import { formatCents, formatDate } from "@/lib/format";
+import { formatCents, formatDate, formatWeight } from "@/lib/format";
 import { isAccountBilling, type BillingLevel } from "@/lib/shipping/types";
 import { getPaypalPayee, savePaypalPayee } from "@/lib/server/paypal";
 import { PAYPAL_EMAIL } from "@/lib/brand";
@@ -395,6 +395,7 @@ function StatementCharges({
                           {line.lengthIn && line.widthIn && line.heightIn
                             ? ` · ${line.lengthIn}×${line.widthIn}×${line.heightIn} in`
                             : ""}
+                          {line.weightOz ? ` · ${formatWeight(line.weightOz)}` : ""}
                         </span>
                         <span className="font-mono tabular-nums">{formatCents(line.amountCents)}</span>
                       </li>

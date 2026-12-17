@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { CONTACT_EMAIL, CONTACT_PHONE, SITE_URL } from "@/lib/brand";
 import { getSql } from "@/lib/db";
-import { formatCents, formatDate } from "@/lib/format";
+import { formatCents, formatDate, formatWeight } from "@/lib/format";
 import { requirePermission } from "@/lib/server/rbac";
 import { paypalCheckoutUrl } from "@/lib/shipping/paypal";
 import { mintShipmentsAfterVerify } from "./checkout";
@@ -27,6 +27,12 @@ export type StatementView = {
     shipmentCount: number;
     createdAt: string;
     status: string;
+    labels: {
+      id: number;
+      trackingNumber: string | null;
+      weightOz: number;
+      amountCents: number;
+    }[];
   }[];
 };
 
@@ -219,6 +225,31 @@ export const listStatements = createServerFn({ method: "GET" })
         where statement_id = ${Number(row.id)} and user_id = ${context.userId}
         order by id asc
       `;
+      const orderIds = orders.map((order) => Number(order.id));
+      const ships =
+        orderIds.length === 0
+          ? []
+          : await sql.query(
+              `select id, order_id, tracking_number, weight_oz, customer_rate_cents
+               from shipments
+               where user_id = $1
+                 and order_id = any($2::int[])
+                 and status <> 'voided'
+               order by id asc`,
+              [context.userId, orderIds],
+            );
+      const labelsByOrder = new Map<number, StatementView["orders"][number]["labels"]>();
+      for (const ship of ships) {
+        const orderId = Number(ship.order_id);
+        const list = labelsByOrder.get(orderId) ?? [];
+        list.push({
+          id: Number(ship.id),
+          trackingNumber: ship.tracking_number == null ? null : String(ship.tracking_number),
+          weightOz: Number(ship.weight_oz ?? 0),
+          amountCents: Number(ship.customer_rate_cents ?? 0),
+        });
+        labelsByOrder.set(orderId, list);
+      }
       views.push(
         mapStatement(
           row,
@@ -228,6 +259,7 @@ export const listStatements = createServerFn({ method: "GET" })
             shipmentCount: Number(o.shipment_count),
             createdAt: String(o.created_at),
             status: String(o.status),
+            labels: labelsByOrder.get(Number(o.id)) ?? [],
           })),
         ),
       );
@@ -260,6 +292,7 @@ export type OperatorStatement = {
     lengthIn: number;
     widthIn: number;
     heightIn: number;
+    weightOz: number;
     amountCents: number;
     labeledAt: string | null;
   }[];
@@ -288,7 +321,7 @@ async function loadOperatorStatement(statementId: number): Promise<OperatorState
   const row = rows[0];
   const ships = await sql`
     select sh.id, sh.order_id, sh.tracking_number, sh.service_name, sh.to_city, sh.to_state, sh.to_postal,
-           sh.customer_rate_cents, sh.labeled_at, sh.length_in, sh.width_in, sh.height_in
+           sh.customer_rate_cents, sh.labeled_at, sh.length_in, sh.width_in, sh.height_in, sh.weight_oz
     from shipments sh
     join orders o on o.id = sh.order_id and o.user_id = sh.user_id
     where o.statement_id = ${statementId}
@@ -305,6 +338,7 @@ async function loadOperatorStatement(statementId: number): Promise<OperatorState
     lengthIn: Number(ship.length_in ?? 0),
     widthIn: Number(ship.width_in ?? 0),
     heightIn: Number(ship.height_in ?? 0),
+    weightOz: Number(ship.weight_oz ?? 0),
     amountCents: Number(ship.customer_rate_cents ?? 0),
     labeledAt: ship.labeled_at == null ? null : String(ship.labeled_at),
   }));
@@ -384,6 +418,7 @@ export const sendStatementInvoice = createServerFn({ method: "POST" })
           line.serviceName ?? "",
           line.destination,
           size,
+          line.weightOz ? formatWeight(line.weightOz) : "",
           formatCents(line.amountCents),
         ]
           .filter(Boolean)
