@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /account
+Disallow: /billing
+Disallow: /cart
+Disallow: /desk
+Disallow: /labels
+Disallow: /orders
+Disallow: /print
+Disallow: /reps
+Disallow: /ship
+Disallow: /stores
+Disallow: /ups-setup
+Disallow: /ups/
+
+Sitemap: https://parcelshipusa.com/sitemap.xml
