@@ -59,7 +59,7 @@ function Home() {
           <p className="text-xs font-medium tracking-[0.22em] uppercase text-muted-foreground">
             {SITE_DOMAIN}
           </p>
-          <ul className="mt-3 list-disc space-y-1 pl-6 font-display text-2xl leading-snug font-medium text-ink sm:text-3xl md:text-4xl">
+          <ul className="mt-3 list-disc space-y-1 pl-6 font-display text-xl leading-snug font-medium text-ink sm:text-2xl md:text-3xl">
             <li>{t("home.audience1")}</li>
             <li>{t("home.audience2")}</li>
           </ul>
