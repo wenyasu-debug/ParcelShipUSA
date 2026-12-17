@@ -59,7 +59,11 @@ function Home() {
           <p className="text-xs font-medium tracking-[0.22em] uppercase text-muted-foreground">
             {SITE_DOMAIN}
           </p>
-          <h1 className="mt-3 font-display text-[2rem] leading-[1.15] font-medium tracking-tight text-ink sm:text-4xl md:text-5xl">
+          <p className="mt-3 font-display text-lg leading-snug font-medium text-ink sm:text-xl">
+            <span className="block">{t("home.audience1")}</span>
+            <span className="block">{t("home.audience2")}</span>
+          </p>
+          <h1 className="mt-2 font-display text-[2rem] leading-[1.15] font-medium tracking-tight text-ink sm:text-4xl md:text-5xl">
             <span className="block">{t("home.quote")}</span>
             <span className="mt-1 block">{t("home.quote2")}</span>
           </h1>
