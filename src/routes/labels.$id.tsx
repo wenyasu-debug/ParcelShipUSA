@@ -3,11 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { DownloadLabelButtons } from "@/components/download-label";
 import { LabelSheet } from "@/components/label-sheet";
+import { RefundInstructions } from "@/components/refund-instructions";
 import { PrintPreview } from "@/components/print-preview";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { voidPaidLabel } from "@/lib/server/checkout";
 import { formatTracking } from "@/lib/shipping/label";
+import { getMyProfile } from "@/lib/server/profile";
 import { getShipment } from "@/lib/server/shipments";
 
 export const Route = createFileRoute("/labels/$id")({ component: LabelDetailPage });
@@ -21,6 +23,7 @@ function LabelDetail({ id }: { id: number }) {
   const { t } = useI18n();
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const me = useQuery({ queryKey: ["profile"], queryFn: () => getMyProfile() });
   const q = useQuery({
     queryKey: ["shipment", id],
     queryFn: () => getShipment({ data: id }),
@@ -98,6 +101,7 @@ function LabelDetail({ id }: { id: number }) {
             },
           ]}
         />
+        <RefundInstructions operator={me.data?.role === "operator"} />
       </div>
       <div className="print-root screen-hidden">
         <div className="break-after-page">

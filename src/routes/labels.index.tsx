@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { RefundInstructions } from "@/components/refund-instructions";
 import { DownloadLabelButtons } from "@/components/download-label";
 import { LabelSheet } from "@/components/label-sheet";
 import { Badge } from "@/components/ui/badge";
@@ -77,6 +78,7 @@ function Labels() {
           <Link to="/ship">{t("page.ship")}</Link>
         </Button>
       </div>
+      <RefundInstructions operator={operator} />
 
       {items.length === 0 ? (
         <Card>
