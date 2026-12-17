@@ -7,8 +7,10 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select } from "@/components/ui/select";
 import { cn } from "@/lib/cn";
 import { useI18n } from "@/lib/i18n";
+import type { PackageType } from "@/lib/shipping/types";
 
 type LiveQuote = {
   serviceCode: string;
@@ -25,6 +27,7 @@ export function SampleRate({ embedded = false }: { embedded?: boolean }) {
   const [lengthIn, setLengthIn] = useState("");
   const [widthIn, setWidthIn] = useState("");
   const [heightIn, setHeightIn] = useState("");
+  const [packageType, setPackageType] = useState<PackageType>("customer_packaging");
   const [residential, setResidential] = useState(false);
   const [live, setLive] = useState<LiveQuote[] | null>(null);
   const [liveSource, setLiveSource] = useState<"ups" | "estimated" | null>(null);
@@ -50,7 +53,7 @@ export function SampleRate({ embedded = false }: { embedded?: boolean }) {
         lengthIn: l,
         widthIn: w,
         heightIn: h,
-        packageType: "customer_packaging",
+        packageType,
       })
     : null;
 
@@ -72,6 +75,7 @@ export function SampleRate({ embedded = false }: { embedded?: boolean }) {
           widthIn: w,
           heightIn: h,
           residential,
+          packageType,
         },
       });
       setLive(res.quotes);
@@ -131,6 +135,22 @@ export function SampleRate({ embedded = false }: { embedded?: boolean }) {
                 inputMode="numeric"
               />
             </div>
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor="pkg">{t("ship.packaging")}</Label>
+            <Select
+              id="pkg"
+              value={packageType}
+              onChange={(e) => {
+                clearQuote();
+                setPackageType(e.target.value as PackageType);
+              }}
+            >
+              <option value="customer_packaging">{t("ship.yourBox")}</option>
+              <option value="ups_letter">UPS Letter</option>
+              <option value="ups_pak">UPS Pak</option>
+              <option value="ups_express_box">UPS Express Box</option>
+            </Select>
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor="wt">{t("rate.weight")}</Label>

@@ -140,6 +140,13 @@ function quoteSlug(carrier: string, service: string): string {
   return `${carrier}:${service}`.toLowerCase();
 }
 
+function predefinedPackage(type: PackageInput["packageType"]): string | null {
+  if (type === "ups_letter") return "UPSLetter";
+  if (type === "ups_pak") return "Pak";
+  if (type === "ups_express_box") return "SmallExpressBox";
+  return null;
+}
+
 async function createShipment(
   creds: EasyPostCredentials,
   from: AddressInput,
@@ -147,6 +154,7 @@ async function createShipment(
   pkg: PackageInput,
 ): Promise<EasyShipment> {
   const ounces = Math.max(1, Math.round(pkg.weightLb * 16));
+  const predefined = predefinedPackage(pkg.packageType);
   const body = {
     shipment: {
       to_address: addressBody(to, to.isResidential !== false),
@@ -156,6 +164,7 @@ async function createShipment(
         width: String(pkg.widthIn),
         height: String(pkg.heightIn),
         weight: String(ounces),
+        ...(predefined ? { predefined_package: predefined } : {}),
       },
       options: { label_format: "PNG", currency: "USD" },
     },

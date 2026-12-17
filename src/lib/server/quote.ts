@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import type { AddressInput, PackageInput, RateMode, RateQuote } from "@/lib/shipping/types";
+import type { AddressInput, PackageInput, PackageType, RateMode, RateQuote } from "@/lib/shipping/types";
 import { quoteRates, resolveZipPlace } from "@/lib/shipping/engine";
 import { shopEasyPostRates } from "@/lib/shipping/easypost";
 import { getSql } from "@/lib/db";
@@ -49,6 +49,7 @@ export const samplePackageRates = createServerFn({ method: "POST" })
     widthIn: number;
     heightIn: number;
     residential?: boolean;
+    packageType?: PackageType;
   }) => data)
   .handler(async ({ data }) => {
     const zip = (value: string) => value.replace(/\D/g, "").slice(0, 5);
@@ -92,12 +93,18 @@ export const samplePackageRates = createServerFn({ method: "POST" })
       phone: "4085550199",
       isResidential: data.residential === true,
     };
+    const packageType: PackageType =
+      data.packageType === "ups_letter" ||
+      data.packageType === "ups_pak" ||
+      data.packageType === "ups_express_box"
+        ? data.packageType
+        : "customer_packaging";
     const pkg = {
       weightLb: num(data.weightLb, 0.1, 150, 1),
       lengthIn: num(data.lengthIn, 1, 108, 1),
       widthIn: num(data.widthIn, 1, 108, 1),
       heightIn: num(data.heightIn, 1, 108, 1),
-      packageType: "customer_packaging" as const,
+      packageType,
     };
     const { quotes, source } = await quotesForShipment({
       from,
