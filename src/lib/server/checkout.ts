@@ -2,8 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { getSql } from "@/lib/db";
 import { orderReleasesLabels, type OrderRow, type ShipmentRow } from "@/lib/shipping/types";
+import { refundEasyPostShipment } from "@/lib/shipping/easypost";
 import { mapOrder, mapShipment } from "./map";
 import { mintLabel } from "./mint";
+import { loadEasyPostCredentials } from "./ups";
 
 export type PayInput = {
   shipmentIds: number[];
@@ -184,4 +186,75 @@ export const retryLabel = createServerFn({ method: "POST" })
       `;
       throw new Error(reason);
     }
+  });
+
+export const voidPaidLabel = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((id: number) => id)
+  .handler(async ({ context, data: id }) => {
+    const sql = await getSql();
+    const me = await sql`select role from profiles where user_id = ${context.userId} limit 1`;
+    const operator = me[0]?.role === "operator";
+    const rows = await sql`
+      select s.id, s.ups_shipment_id, s.order_id, o.status as order_status, o.statement_id
+      from shipments s
+      join orders o on o.id = s.order_id and o.user_id = s.user_id
+      where s.id = ${id}
+        and (${operator} or s.user_id = ${context.userId})
+        and s.status in ('labeled', 'paid')
+        and o.status in ('paid', 'on_account')
+    `;
+    if (!rows[0]) throw new Error("That label cannot be voided.");
+    const carrierId = rows[0].ups_shipment_id == null ? "" : String(rows[0].ups_shipment_id);
+    if (carrierId.startsWith("shp_")) {
+      const creds = await loadEasyPostCredentials();
+      if (!creds) throw new Error("The carrier account is not connected, so this label cannot be voided.");
+      await refundEasyPostShipment(creds.apiKey, carrierId);
+    }
+    const locked = await sql`
+      update shipments set
+        status = 'voided',
+        label_payload = null,
+        label_error = null,
+        updated_at = now()
+      where id = ${id} and status in ('labeled', 'paid')
+      returning id
+    `;
+    if (!locked[0]) throw new Error("That label cannot be voided.");
+    const orderId = Number(rows[0].order_id);
+    const orderStatus = String(rows[0].order_status);
+    const statementId = rows[0].statement_id == null ? null : Number(rows[0].statement_id);
+    const remain = await sql`
+      select count(*)::int as n, coalesce(sum(customer_rate_cents), 0)::int as total
+      from shipments
+      where order_id = ${orderId} and status <> 'voided'
+    `;
+    const left = Number(remain[0]?.n ?? 0);
+    const total = Number(remain[0]?.total ?? 0);
+    if (left === 0) {
+      await sql`
+        update orders set status = 'voided', total_cents = 0, shipment_count = 0
+        where id = ${orderId} and status in ('paid', 'on_account')
+      `;
+    } else if (orderStatus === "on_account") {
+      await sql`
+        update orders set total_cents = ${total}, shipment_count = ${left}
+        where id = ${orderId} and status = 'on_account'
+      `;
+    }
+    if (statementId != null) {
+      await sql`
+        update statements set
+          total_cents = coalesce((
+            select sum(total_cents) from orders
+            where statement_id = ${statementId} and status = 'on_account'
+          ), 0),
+          shipment_count = coalesce((
+            select sum(shipment_count) from orders
+            where statement_id = ${statementId} and status = 'on_account'
+          ), 0)
+        where id = ${statementId} and status = 'open'
+      `;
+    }
+    return { ok: true as const, billed: orderStatus === "on_account" };
   });

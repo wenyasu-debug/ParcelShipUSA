@@ -295,3 +295,23 @@ export async function buyEasyPostLabel(args: {
     labelImageFormat: image ? "PNG" : null,
   };
 }
+
+/** Ask the carrier to cancel a purchased label. refund_status is submitted, refunded, or rejected. */
+export async function refundEasyPostShipment(apiKey: string, shipmentId: string): Promise<string> {
+  const res = await fetch(`${API}/shipments/${encodeURIComponent(shipmentId)}/refund`, {
+    method: "POST",
+    headers: {
+      Authorization: authHeader(apiKey),
+      Accept: "application/json",
+    },
+  });
+  const body = (await readJson(res)) as { refund_status?: string };
+  if (!res.ok) {
+    const message = errorMessage(body, `The carrier did not void this label (${res.status}).`);
+    if (/already refunded|already been refunded|refunded/i.test(message)) return "refunded";
+    throw new Error(message);
+  }
+  const status = String(body.refund_status ?? "submitted");
+  if (status === "rejected") throw new Error("The carrier rejected the void.");
+  return status;
+}

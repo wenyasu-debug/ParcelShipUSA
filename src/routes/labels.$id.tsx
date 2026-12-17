@@ -1,9 +1,12 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { DownloadLabelButtons } from "@/components/download-label";
 import { LabelSheet } from "@/components/label-sheet";
 import { PrintPreview } from "@/components/print-preview";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/lib/i18n";
+import { voidPaidLabel } from "@/lib/server/checkout";
 import { formatTracking } from "@/lib/shipping/label";
 import { getShipment } from "@/lib/server/shipments";
 
@@ -15,9 +18,21 @@ function LabelDetailPage() {
 }
 
 function LabelDetail({ id }: { id: number }) {
+  const { t } = useI18n();
+  const navigate = useNavigate();
+  const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["shipment", id],
     queryFn: () => getShipment({ data: id }),
+  });
+  const voidMut = useMutation({
+    mutationFn: () => voidPaidLabel({ data: id }),
+    onSuccess: async (res) => {
+      await qc.invalidateQueries({ queryKey: ["labels"] });
+      toast.success(res.billed ? t("labels.voidedBill") : t("labels.voidedPaid"));
+      void navigate({ to: "/labels" });
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Could not void the label"),
   });
   const s = q.data;
 
@@ -56,6 +71,17 @@ function LabelDetail({ id }: { id: number }) {
               <Link to="/track" search={{ n: s.trackingNumber }}>
                 Track
               </Link>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={voidMut.isPending}
+              onClick={() => {
+                if (!window.confirm(t("labels.voidConfirm"))) return;
+                voidMut.mutate();
+              }}
+            >
+              {voidMut.isPending ? t("labels.voiding") : t("labels.void")}
             </Button>
           </div>
         </div>

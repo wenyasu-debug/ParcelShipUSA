@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatCents, formatDate, formatWeight } from "@/lib/format";
 import { formatTracking } from "@/lib/shipping/label";
-import { retryLabel } from "@/lib/server/checkout";
+import { retryLabel, voidPaidLabel } from "@/lib/server/checkout";
 import { releasePendingPaypalLabels } from "@/lib/server/paypal";
 import { listShipments } from "@/lib/server/shipments";
 import { getMyProfile } from "@/lib/server/profile";
@@ -51,6 +51,16 @@ function Labels() {
       toast.success("Carrier label released");
     },
     onError: (err) => toast.error(err instanceof Error ? err.message : "Could not retry"),
+  });
+  const voidMut = useMutation({
+    mutationFn: (id: number) => voidPaidLabel({ data: id }),
+    onSuccess: async (res) => {
+      await qc.invalidateQueries({ queryKey: ["labels"] });
+      await qc.invalidateQueries({ queryKey: ["statements"] });
+      await qc.invalidateQueries({ queryKey: ["orders"] });
+      toast.success(res.billed ? t("labels.voidedBill") : t("labels.voidedPaid"));
+    },
+    onError: (err) => toast.error(err instanceof Error ? err.message : "Could not void the label"),
   });
 
   return (
@@ -154,6 +164,18 @@ function Labels() {
                       <Link to="/labels/$id" params={{ id: String(s.id) }}>
                         Open
                       </Link>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={voidMut.isPending}
+                      onClick={() => {
+                        if (!window.confirm(t("labels.voidConfirm"))) return;
+                        voidMut.mutate(s.id);
+                      }}
+                    >
+                      {voidMut.isPending ? t("labels.voiding") : t("labels.void")}
                     </Button>
                   </>
                 ) : null}
