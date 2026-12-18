@@ -104,7 +104,7 @@ function LabelDetail({ id }: { id: number }) {
         <RefundInstructions operator={me.data?.role === "operator"} />
       </div>
       <div className="print-root screen-hidden">
-        <div className="break-after-page">
+        <div>
           <div className="letter-landscape-frame">
             <div className="label-landscape-slot">
               <LabelSheet

@@ -183,7 +183,13 @@ export function printLetterHalfSheet() {
   if (!style) {
     style = document.createElement("style");
     style.id = "waybill-letter-print";
-    style.textContent = "@media print { @page { size: letter portrait; margin: 0; } }";
+    style.textContent = `@media print {
+      @page { size: letter portrait; margin: 0; }
+      html, body { margin: 0; height: auto; }
+      body.print-letter .print-root,
+      body.print-letter .letter-landscape-frame { height: 11in; overflow: hidden; }
+      body.print-letter .break-after-page:last-child { break-after: auto; page-break-after: auto; }
+    }`;
     document.head.appendChild(style);
   }
   const done = () => {

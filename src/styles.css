@@ -149,7 +149,6 @@
     clip: auto;
   }
   @page {
-    size: 4in 6in;
     margin: 0;
   }
   body.print-letter .print-root {
@@ -157,12 +156,16 @@
     inset: auto;
     width: 8.5in;
     height: 11in;
+    overflow: hidden;
     background: #fff;
   }
   body.print-letter .letter-landscape-frame {
     position: relative;
     width: 8.5in;
     height: 11in;
+    overflow: hidden;
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   body.print-letter .label-landscape-slot {
     position: absolute;
@@ -203,6 +206,10 @@
   body.print-letter .break-after-page {
     break-after: page;
     page-break-after: always;
+  }
+  body.print-letter .break-after-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
   }
   body.print-4x6 .print-root {
     position: absolute;
