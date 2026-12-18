@@ -51,7 +51,7 @@ export function renderLabelSvg(
   const footer = esc(settings.footer);
   const maxi = settings.showMaxicode ? maxiSvg(v.dots, 292, 88, 88) : "";
   const from = settings.showFrom
-    ? `<text x="20" y="418" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="11" fill="#111">${tspans(v.fromLines, 20, 418, 13)}</text>`
+    ? `<text x="20" y="464" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="11" fill="#111">${tspans(v.fromLines, 20, 464, 13)}</text>`
     : "";
 
   if (settings.template === "ups") {
@@ -64,10 +64,10 @@ export function renderLabelSvg(
   <text font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#111">${tspans(v.toLines, 16, 148, 18)}</text>
   ${maxiSvg(v.dots, 300, 112, 88)}
   <text x="200" y="268" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="14" font-weight="700" letter-spacing="1.2" fill="#111">${esc(v.route)}</text>
-  <svg x="12" y="276" width="376" height="86" viewBox="0 0 400 88"><path d="${v.barcodeWide}" fill="#111"/></svg>
-  <text x="200" y="376" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="1" fill="#111">${esc(v.tracking)}</text>
-  <text x="16" y="404" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">SHIP FROM</text>
-  <text font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#111">${tspans(v.fromLines, 16, 422, 13)}</text>
+  <svg x="12" y="276" width="376" height="128" viewBox="0 0 400 128"><path d="${v.barcodeWide}" fill="#111" shape-rendering="crispEdges"/></svg>
+  <text x="200" y="420" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="1" fill="#111">${esc(v.tracking)}</text>
+  <text x="16" y="440" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">SHIP FROM</text>
+  <text font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#111">${tspans(v.fromLines, 16, 456, 13)}</text>
   <line x1="0" y1="568" x2="400" y2="568" stroke="#111" stroke-width="1"/>
   <text x="16" y="586" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#111">BILLING P/P</text>
   <text x="200" y="586" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#111">${esc(v.weight)}</text>
@@ -86,10 +86,10 @@ export function renderLabelSvg(
   <text x="16" y="98" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">SHIP TO</text>
   <text font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#111">${tspans(v.toLines, 16, 120, 18)}</text>
   <text x="16" y="250" font-family="ui-monospace, Menlo, monospace" font-size="13" font-weight="700" fill="#111">TRK# ${esc(v.tracking)}</text>
-  <svg x="12" y="262" width="376" height="86" viewBox="0 0 400 88"><path d="${v.barcodeWide}" fill="#111"/></svg>
-  <text x="200" y="362" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="1" fill="#111">${esc(v.tracking)}</text>
-  <text x="16" y="392" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">FROM</text>
-  <text font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#111">${tspans(v.fromLines, 16, 410, 13)}</text>
+  <svg x="12" y="262" width="376" height="128" viewBox="0 0 400 128"><path d="${v.barcodeWide}" fill="#111" shape-rendering="crispEdges"/></svg>
+  <text x="200" y="408" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="1" fill="#111">${esc(v.tracking)}</text>
+  <text x="16" y="426" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">FROM</text>
+  <text font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#111">${tspans(v.fromLines, 16, 444, 13)}</text>
   <line x1="0" y1="568" x2="400" y2="568" stroke="#111" stroke-width="1"/>
   <text x="200" y="586" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#111">FEDEX · ${esc(v.serviceUpper)}</text>
 `);
@@ -107,10 +107,10 @@ export function renderLabelSvg(
   <text x="16" y="100" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">SHIP TO</text>
   <text font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#111">${tspans(v.toLines, 16, 122, 18)}</text>
   <text x="16" y="248" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" letter-spacing="1.2" fill="#111">USPS TRACKING #</text>
-  <svg x="12" y="258" width="376" height="86" viewBox="0 0 400 88"><path d="${v.barcodeWide}" fill="#111"/></svg>
-  <text x="200" y="358" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="1" fill="#111">${esc(v.tracking)}</text>
-  <text x="16" y="388" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">RETURN TO</text>
-  <text font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#111">${tspans(v.fromLines, 16, 406, 13)}</text>
+  <svg x="12" y="258" width="376" height="128" viewBox="0 0 400 128"><path d="${v.barcodeWide}" fill="#111" shape-rendering="crispEdges"/></svg>
+  <text x="200" y="404" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="1" fill="#111">${esc(v.tracking)}</text>
+  <text x="16" y="422" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">RETURN TO</text>
+  <text font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#111">${tspans(v.fromLines, 16, 440, 13)}</text>
   <line x1="0" y1="568" x2="400" y2="568" stroke="#111" stroke-width="1"/>
   <text x="200" y="586" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#111">USPS · ${esc(v.weight)}</text>
 `);
@@ -128,10 +128,10 @@ export function renderLabelSvg(
   <text font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#111">${tspans(v.toLines, 16, 112, 18)}</text>
   ${maxiSvg(v.dots, 300, 88, 84)}
   <text x="200" y="250" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="14" font-weight="700" letter-spacing="1.4" fill="#111">${esc(v.route)}</text>
-  <svg x="12" y="258" width="376" height="86" viewBox="0 0 400 88"><path d="${v.barcodeWide}" fill="#111"/></svg>
-  <text x="200" y="358" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="13" letter-spacing="1.1" fill="#111">${esc(v.tracking)}</text>
-  <text x="16" y="388" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">SHIP FROM</text>
-  <text font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#111">${tspans(v.fromLines, 16, 406, 13)}</text>
+  <svg x="12" y="258" width="376" height="128" viewBox="0 0 400 128"><path d="${v.barcodeWide}" fill="#111" shape-rendering="crispEdges"/></svg>
+  <text x="200" y="404" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="13" letter-spacing="1.1" fill="#111">${esc(v.tracking)}</text>
+  <text x="16" y="422" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">SHIP FROM</text>
+  <text font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#111">${tspans(v.fromLines, 16, 440, 13)}</text>
   <line x1="16" y1="568" x2="384" y2="568" stroke="#111" stroke-width="1"/>
   <text x="16" y="586" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#111">BILLABLE ${v.billableLb} LB · PREPAID · ${esc(v.carrier)}</text>
 `);
@@ -154,11 +154,11 @@ export function renderLabelSvg(
   <text font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="15" font-weight="600" fill="#111">${tspans(v.toLines, 20, 170, 18)}</text>
   ${settings.showMaxicode ? maxiSvg(v.dots, 292, 140, 88) : ""}
   <text x="200" y="280" text-anchor="middle" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="13" letter-spacing="1.5" fill="#111">${esc(v.route)}</text>
-  <svg x="8" y="288" width="384" height="88" viewBox="0 0 400 88"><path d="${v.barcodeWide}" fill="#111"/></svg>
-  <text x="200" y="390" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="13" letter-spacing="1.2" fill="#111">${esc(v.tracking)}</text>
+  <svg x="8" y="288" width="384" height="132" viewBox="0 0 400 128"><path d="${v.barcodeWide}" fill="#111" shape-rendering="crispEdges"/></svg>
+  <text x="200" y="436" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="13" letter-spacing="1.2" fill="#111">${esc(v.tracking)}</text>
   ${
     settings.showFrom
-      ? `<text x="20" y="430" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="10" fill="#111">From ${esc(v.fromLines.join(" · "))}</text>`
+      ? `<text x="20" y="456" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="10" fill="#111">From ${esc(v.fromLines.join(" · "))}</text>`
       : ""
   }
   <text x="20" y="578" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="8" fill="#666">${footer}</text>
@@ -179,8 +179,8 @@ export function renderLabelSvg(
   <text font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="14" font-weight="600" fill="#111">${tspans(v.toLines, 220, 112, 16)}</text>
   ${settings.showMaxicode ? maxiSvg(v.dots, 300, 250, 72) : ""}
   <text x="200" y="300" text-anchor="middle" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="13" letter-spacing="1.5" fill="#111">${esc(v.route)}</text>
-  <svg x="8" y="312" width="384" height="88" viewBox="0 0 400 88"><path d="${v.barcodeWide}" fill="#111"/></svg>
-  <text x="200" y="416" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#111">${esc(v.tracking)}</text>
+  <svg x="8" y="312" width="384" height="132" viewBox="0 0 400 128"><path d="${v.barcodeWide}" fill="#111" shape-rendering="crispEdges"/></svg>
+  <text x="200" y="460" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#111">${esc(v.tracking)}</text>
   <text x="200" y="578" text-anchor="middle" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="8" fill="#666">${footer}</text>
 `);
   }
@@ -193,11 +193,11 @@ export function renderLabelSvg(
   <text font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="16" font-weight="600" fill="#111">${tspans(v.toLines, 20, 132, 20)}</text>
   ${settings.showMaxicode ? maxiSvg(v.dots, 292, 100, 88) : ""}
   <text x="200" y="340" text-anchor="middle" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="13" letter-spacing="1.5" fill="#111">${esc(v.route)}</text>
-  <svg x="8" y="350" width="384" height="96" viewBox="0 0 400 88"><path d="${v.barcodeWide}" fill="#111"/></svg>
-  <text x="200" y="462" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#111">${esc(v.tracking)}</text>
+  <svg x="8" y="350" width="384" height="132" viewBox="0 0 400 128"><path d="${v.barcodeWide}" fill="#111" shape-rendering="crispEdges"/></svg>
+  <text x="200" y="498" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="13" fill="#111">${esc(v.tracking)}</text>
   ${
     settings.showFrom
-      ? `<text x="20" y="500" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="10" fill="#111">${esc(v.fromLines.join(" · "))}</text>`
+      ? `<text x="20" y="518" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="10" fill="#111">${esc(v.fromLines.join(" · "))}</text>`
       : ""
   }
   <text x="20" y="578" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="8" fill="#666">${footer}</text>
@@ -217,10 +217,10 @@ export function renderLabelSvg(
   ${maxi}
   <line x1="20" y1="230" x2="380" y2="230" stroke="#111" stroke-width="1"/>
   <text x="200" y="252" text-anchor="middle" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="13" letter-spacing="1.5" fill="#111">${esc(v.route)}</text>
-  <svg x="8" y="262" width="384" height="88" viewBox="0 0 400 88"><path d="${v.barcodeWide}" fill="#111"/></svg>
-  <text x="200" y="364" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="13" letter-spacing="1.2" fill="#111">${esc(v.tracking)}</text>
-  <line x1="20" y1="380" x2="380" y2="380" stroke="#111" stroke-width="1"/>
-  <text x="20" y="400" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="9" letter-spacing="1.8" fill="#555">SHIP FROM</text>
+  <svg x="8" y="262" width="384" height="132" viewBox="0 0 400 128"><path d="${v.barcodeWide}" fill="#111" shape-rendering="crispEdges"/></svg>
+  <text x="200" y="412" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="13" letter-spacing="1.2" fill="#111">${esc(v.tracking)}</text>
+  <line x1="20" y1="428" x2="380" y2="428" stroke="#111" stroke-width="1"/>
+  <text x="20" y="446" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="9" letter-spacing="1.8" fill="#555">SHIP FROM</text>
   ${from}
   <text x="20" y="560" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="9" letter-spacing="1.4" fill="#111">BILLABLE ${v.billableLb} LB · PREPAID</text>
   <text x="20" y="578" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="8" fill="#666">${footer}</text>

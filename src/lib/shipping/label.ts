@@ -42,7 +42,9 @@ function code128Bits(text: string): string {
 
 export function code128Path(text: string, x: number, y: number, w: number, h: number): string {
   const bits = code128Bits(text);
-  const barW = w / bits.length;
+  const module = Math.max(1, Math.round((w / bits.length) * 4) / 4);
+  const used = module * bits.length;
+  const origin = x + Math.max(0, (w - used) / 2);
   let d = "";
   let i = 0;
   while (i < bits.length) {
@@ -52,7 +54,9 @@ export function code128Path(text: string, x: number, y: number, w: number, h: nu
     }
     let j = i;
     while (j < bits.length && bits[j] === "1") j += 1;
-    d += `M${(x + i * barW).toFixed(2)} ${y}h${((j - i) * barW).toFixed(2)}v${h}h${(-(j - i) * barW).toFixed(2)}z`;
+    const barX = (origin + i * module).toFixed(2);
+    const barW = ((j - i) * module).toFixed(2);
+    d += `M${barX} ${y}h${barW}v${h}h-${barW}z`;
     i = j;
   }
   return d;

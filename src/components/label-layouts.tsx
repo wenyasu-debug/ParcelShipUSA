@@ -17,9 +17,9 @@ function Maxi({ dots, className }: { dots: boolean[][]; className?: string }) {
 
 function Barcode({ path, tracking }: { path: string; tracking: string }) {
   return (
-    <div className="border-y border-current py-2">
-      <svg viewBox="0 0 400 74" className="w-full" role="img" aria-label="Tracking barcode">
-        <path d={path} fill="currentColor" />
+    <div className="py-1">
+      <svg viewBox="0 0 400 128" className="h-[1.35in] w-full" role="img" aria-label="Tracking barcode" shapeRendering="crispEdges">
+        <path d={path} fill="currentColor" shapeRendering="crispEdges" />
       </svg>
       <div className="text-center font-mono text-[13px] tracking-wider">{tracking}</div>
     </div>

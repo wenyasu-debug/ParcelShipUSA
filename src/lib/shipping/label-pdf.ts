@@ -40,10 +40,11 @@ export async function rasterizeLabelPng(
       image.src = src.url;
     });
     const canvas = document.createElement("canvas");
-    canvas.width = 1200;
-    canvas.height = 1800;
+    canvas.width = 2400;
+    canvas.height = 3600;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Could not render label");
+    ctx.imageSmoothingEnabled = false;
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
@@ -76,6 +77,7 @@ async function rotatePngLandscape(png: Uint8Array): Promise<Uint8Array> {
     canvas.height = img.width;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Could not rotate label");
+    ctx.imageSmoothingEnabled = false;
     ctx.translate(canvas.width, 0);
     ctx.rotate(Math.PI / 2);
     ctx.drawImage(img, 0, 0);
@@ -88,6 +90,14 @@ async function rotatePngLandscape(png: Uint8Array): Promise<Uint8Array> {
   }
 }
 
+function carrierPng(payload: LabelPayload): Uint8Array | null {
+  if (!payload.labelImageBase64 || payload.labelImageFormat !== "PNG") return null;
+  const binary = atob(payload.labelImageBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
 /** Thermal 4×6 PDF — one label per page, full bleed. */
 export async function buildThermalPdf(
   items: { payload: LabelPayload; weightOz?: number }[],
@@ -95,7 +105,7 @@ export async function buildThermalPdf(
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   for (const item of items) {
-    const png = await rasterizeLabelPng(item.payload, item.weightOz, settings);
+    const png = carrierPng(item.payload) ?? (await rasterizeLabelPng(item.payload, item.weightOz, settings));
     const image = await embedLabel(pdf, png);
     const page = pdf.addPage([FOUR_BY_SIX.w, FOUR_BY_SIX.h]);
     page.drawImage(image, { x: 0, y: 0, width: FOUR_BY_SIX.w, height: FOUR_BY_SIX.h });
