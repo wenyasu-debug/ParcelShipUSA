@@ -27,7 +27,7 @@ export const Route = createRootRoute({
       {
         name: "description",
         content:
-          "Buy shipping labels from UPS, USPS, FedEx, and the other carriers on your account. Quote, pay with PayPal, print — labels never release until PayPal confirms.",
+          "Buy shipping labels from UPS, USPS, and the other carriers on your account. Quote, pay with PayPal, print — labels never release until PayPal confirms.",
       },
       { name: "theme-color", content: "#001838" },
     ],

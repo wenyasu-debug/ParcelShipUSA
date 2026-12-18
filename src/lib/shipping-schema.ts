@@ -37,12 +37,12 @@ export function shippingStructuredData(): string {
       {
         "@type": "Service",
         "@id": `${SITE_URL}/#shipping`,
-        name: "Discounted UPS, USPS, and FedEx shipping labels",
+        name: "Discounted UPS and USPS shipping labels",
         serviceType: "Parcel shipping",
         provider: { "@id": BUSINESS_ID },
         areaServed: { "@type": "Country", name: "United States" },
         description:
-          "Save up to 70% off UPS, USPS, and FedEx shipping rates. No contract and no monthly fee. Pay with PayPal, then print a 4x6 or letter label.",
+          "Save up to 70% off UPS and USPS shipping rates. No contract and no monthly fee. Pay with PayPal, then print a 4x6 or letter label.",
         audience: [
           { "@type": "BusinessAudience", name: "E-commerce sellers" },
           { "@type": "Audience", name: "Parcel shippers" },
@@ -50,7 +50,7 @@ export function shippingStructuredData(): string {
         hasOfferCatalog: {
           "@type": "OfferCatalog",
           name: "Carrier shipping labels",
-          itemListElement: ["UPS", "USPS", "FedEx"].map((carrier) => ({
+          itemListElement: ["UPS", "USPS"].map((carrier) => ({
             "@type": "Offer",
             name: `${carrier} shipping label`,
             url: `${SITE_URL}/`,

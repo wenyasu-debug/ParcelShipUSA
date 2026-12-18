@@ -21,14 +21,6 @@ import {
 import { cn } from "@/lib/cn";
 
 function sampleFor(id: LabelTemplateId): LabelPayload {
-  if (id === "fedex") {
-    return {
-      ...SAMPLE_LABEL_PAYLOAD,
-      serviceName: "FedEx Ground",
-      serviceCode: "fedex:ground",
-      trackingNumber: "794612345678",
-    };
-  }
   if (id === "usps") {
     return {
       ...SAMPLE_LABEL_PAYLOAD,
@@ -80,7 +72,7 @@ function Studio() {
           <p className="text-xs tracking-[0.2em] uppercase text-muted-foreground">Operator</p>
           <h1 className="mt-1 font-display text-3xl font-medium">Label templates</h1>
           <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-            Choose the official UPS, FedEx, or USPS 4×6 layout. A purchased label still prints the carrier’s own file when the account returns one.
+            Choose the official UPS or USPS 4×6 layout. A purchased label still prints the carrier’s own file when the account returns one.
           </p>
         </div>
 

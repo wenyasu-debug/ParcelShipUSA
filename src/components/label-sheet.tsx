@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { BoldLayout, BrandLayout, ClassicLayout, FedexOfficialLayout, SplitLayout, StandardLayout, UpsOfficialLayout, UspsOfficialLayout } from "@/components/label-layouts";
+import { BoldLayout, BrandLayout, ClassicLayout, SplitLayout, StandardLayout, UpsOfficialLayout, UspsOfficialLayout } from "@/components/label-layouts";
 import { getLabelSettings } from "@/lib/server/label-settings";
 import {
   DEFAULT_LABEL_SETTINGS,
@@ -53,8 +53,6 @@ export function LabelSheet({
     <article className="label-print relative mx-auto aspect-[4/6] w-full max-w-[400px] overflow-hidden rounded-sm border border-black bg-white text-black">
       {layout === "ups" ? (
         <UpsOfficialLayout view={view} />
-      ) : layout === "fedex" ? (
-        <FedexOfficialLayout view={view} />
       ) : layout === "usps" ? (
         <UspsOfficialLayout view={view} />
       ) : layout === "brand" ? (

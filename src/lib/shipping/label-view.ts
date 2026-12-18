@@ -13,7 +13,7 @@ export function addrLines(addr: LabelPayload["from"]): string[] {
 }
 
 function carrierOf(serviceName: string): string {
-  const keys = ["UPS", "USPS", "FedEx", "DHL Express", "DHL", "Canada Post"];
+  const keys = ["UPS", "USPS", "DHL Express", "DHL", "Canada Post"];
   return keys.find((key) => serviceName.toLowerCase().startsWith(key.toLowerCase())) ?? "";
 }
 

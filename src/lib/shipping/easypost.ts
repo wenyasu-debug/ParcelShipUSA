@@ -116,8 +116,6 @@ function carrierLabel(carrier: string): string {
   const known: Record<string, string> = {
     usps: "USPS",
     ups: "UPS",
-    fedex: "FedEx",
-    fedexdefault: "FedEx Default",
     dhlexpress: "DHL Express",
     dhlecs: "DHL eCommerce",
   };
@@ -218,6 +216,7 @@ export async function shopEasyPostRates(args: {
     const carrier = String(rate.carrier ?? "").trim();
     const service = String(rate.service ?? "").trim();
     if (!carrier || !service || !rate.id) continue;
+    if (carrier.toLowerCase().startsWith("fedex")) continue;
     const slug = quoteSlug(carrier, service);
     const account = moneyCents(rate.rate);
     const prev = best.get(slug);

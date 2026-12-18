@@ -3,7 +3,6 @@ import type { LabelPayload } from "./types";
 
 export const LABEL_TEMPLATE_IDS = [
   "ups",
-  "fedex",
   "usps",
   "stock",
   "classic",
@@ -38,11 +37,6 @@ export const LABEL_TEMPLATE_META: {
     id: "ups",
     name: "UPS official",
     blurb: "UPS 4×6: service bar, ship-to, MaxiCode, routing code, then the tracking barcode.",
-  },
-  {
-    id: "fedex",
-    name: "FedEx official",
-    blurb: "FedEx 4×6: service box, ship-to, tracking number, and barcode. No MaxiCode.",
   },
   {
     id: "usps",

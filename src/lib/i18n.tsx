@@ -62,7 +62,7 @@ const STRINGS = {
     "home.rate": "All inclusive shipping Rate! No Games, Just Low Rate!",
     "home.rateNote": "Sample comparison only. Rates change by date, zone, weight, size, and address. You pay the rate shown when you calculate.",
     "home.body":
-      "Parcelship USA sells carrier labels. Rate UPS, USPS, FedEx, and the other carriers on your account, pay with PayPal, and download the carrier’s own 4×6 or letter ½-sheet label only after PayPal confirms the payment. ParcelShipUSA.com offers up to 70% off shipping rates for UPS, USPS, and FedEx!",
+      "Parcelship USA sells carrier labels. Rate UPS, USPS, and the other carriers on your account, pay with PayPal, and download the carrier’s own 4×6 or letter ½-sheet label only after PayPal confirms the payment. ParcelShipUSA.com offers up to 70% off shipping rates for UPS and USPS!",
     "home.start": "Start shipping",
     "home.sample": "Press here to calculate a rate",
     "home.step1": "Rate",
@@ -90,7 +90,7 @@ const STRINGS = {
     "home.place": "Brea, California",
     "login.title": "The desk for people who ship.",
     "login.aside":
-      "Parcelship USA. Sign in to quote UPS, FedEx, USPS, and more, and print labels after the charge clears.",
+      "Parcelship USA. Sign in to quote UPS, USPS, and more, and print labels after the charge clears.",
     "login.foot": "Labels are never generated before payment.",
     "login.lead": "Sign in with your email and password.",
     "desk.kicker": "Desk",
@@ -317,7 +317,7 @@ const STRINGS = {
     "home.rate": "全包運費！不玩花樣，只要低價！",
     "home.rateNote": "此為範例比較。運費會依日期、區域、重量、尺寸與地址而變動。您支付的是按下計算時顯示的價格。",
     "home.body":
-      "Parcelship USA 銷售承運商運單。先向帳戶上的 UPS、USPS、FedEx 及其他承運商詢價，以 PayPal 付款，並在 PayPal 確認後，下載承運商的 4×6 或信紙半頁標籤。ParcelShipUSA.com 的 UPS、USPS、FedEx 運費最高可享 70% 折扣！",
+      "Parcelship USA 銷售承運商運單。先向帳戶上的 UPS、USPS 及其他承運商詢價，以 PayPal 付款，並在 PayPal 確認後，下載承運商的 4×6 或信紙半頁標籤。ParcelShipUSA.com 的 UPS、USPS 運費最高可享 70% 折扣！",
     "home.start": "開始寄件",
     "home.sample": "按這裡計算運費",
     "home.step1": "詢價",
@@ -344,7 +344,7 @@ const STRINGS = {
     "home.locked": "標籤只在付款驗證後釋出。",
     "home.place": "加州布瑞亞",
     "login.title": "給寄件人用的工作台。",
-    "login.aside": "Parcelship USA。登入後可向 UPS、FedEx、USPS 等詢價，並在扣款完成後列印標籤。",
+    "login.aside": "Parcelship USA。登入後可向 UPS、USPS 等詢價，並在扣款完成後列印標籤。",
     "login.foot": "付款完成前不會產生標籤。",
     "login.lead": "使用電子郵件與密碼登入。",
     "desk.kicker": "工作台",
