@@ -1,7 +1,16 @@
 import { COMPANY_NAME, COMPANY_SHORT } from "@/lib/brand";
 import type { LabelPayload } from "./types";
 
-export const LABEL_TEMPLATE_IDS = ["stock", "classic", "brand", "split", "bold"] as const;
+export const LABEL_TEMPLATE_IDS = [
+  "ups",
+  "fedex",
+  "usps",
+  "stock",
+  "classic",
+  "brand",
+  "split",
+  "bold",
+] as const;
 export type LabelTemplateId = (typeof LABEL_TEMPLATE_IDS)[number];
 
 export type LabelSettings = {
@@ -26,9 +35,24 @@ export const LABEL_TEMPLATE_META: {
   blurb: string;
 }[] = [
   {
+    id: "ups",
+    name: "UPS official",
+    blurb: "UPS 4×6: service bar, ship-to, MaxiCode, routing code, then the tracking barcode.",
+  },
+  {
+    id: "fedex",
+    name: "FedEx official",
+    blurb: "FedEx 4×6: service box, ship-to, tracking number, and barcode. No MaxiCode.",
+  },
+  {
+    id: "usps",
+    name: "USPS official",
+    blurb: "USPS 4×6: service, postage box, ship-to, USPS tracking number, then the barcode.",
+  },
+  {
     id: "stock",
-    name: "UPS stock",
-    blurb: "Standard carrier 4×6. Uses the carrier’s own label when the account returns one.",
+    name: "Standard carrier",
+    blurb: "Generic 4×6. A purchased label still prints the carrier file when the account returns one.",
   },
   {
     id: "classic",

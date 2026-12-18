@@ -10,6 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getLabelSettings, saveLabelSettings } from "@/lib/server/label-settings";
+import type { LabelPayload } from "@/lib/shipping/types";
 import {
   DEFAULT_LABEL_SETTINGS,
   LABEL_TEMPLATE_META,
@@ -18,6 +19,26 @@ import {
   type LabelTemplateId,
 } from "@/lib/shipping/label-templates";
 import { cn } from "@/lib/cn";
+
+function sampleFor(id: LabelTemplateId): LabelPayload {
+  if (id === "fedex") {
+    return {
+      ...SAMPLE_LABEL_PAYLOAD,
+      serviceName: "FedEx Ground",
+      serviceCode: "fedex:ground",
+      trackingNumber: "794612345678",
+    };
+  }
+  if (id === "usps") {
+    return {
+      ...SAMPLE_LABEL_PAYLOAD,
+      serviceName: "USPS Ground Advantage",
+      serviceCode: "usps:groundadvantage",
+      trackingNumber: "9400111899223344556677",
+    };
+  }
+  return SAMPLE_LABEL_PAYLOAD;
+}
 
 export const Route = createFileRoute("/labels/templates")({ component: TemplatesPage });
 
@@ -59,7 +80,7 @@ function Studio() {
           <p className="text-xs tracking-[0.2em] uppercase text-muted-foreground">Operator</p>
           <h1 className="mt-1 font-display text-3xl font-medium">Label templates</h1>
           <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-            Printed labels use the carrier’s own 4×6 when the account returns one. Otherwise they use the standard carrier layout. The other choices here are optional artwork.
+            Choose the official UPS, FedEx, or USPS 4×6 layout. A purchased label still prints the carrier’s own file when the account returns one.
           </p>
         </div>
 
@@ -127,7 +148,7 @@ function Studio() {
 
       <div className="lg:sticky lg:top-8">
         <p className="mb-3 text-xs tracking-[0.16em] uppercase text-muted-foreground">Live 4×6</p>
-        <LabelSheet payload={SAMPLE_LABEL_PAYLOAD} settings={draft} />
+        <LabelSheet payload={sampleFor(draft.template)} settings={draft} />
       </div>
     </div>
   );

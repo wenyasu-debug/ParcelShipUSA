@@ -19,7 +19,7 @@ function labelSrc(
     const mime = payload.labelImageFormat === "PNG" ? "image/png" : "image/gif";
     return { url: `data:${mime};base64,${payload.labelImageBase64}`, revoke: false };
   }
-  const svg = renderLabelSvg(payload, weightOz, { ...settings, template: "stock" });
+  const svg = renderLabelSvg(payload, weightOz, settings);
   return {
     url: URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" })),
     revoke: true,

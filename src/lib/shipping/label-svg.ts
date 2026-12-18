@@ -54,6 +54,68 @@ export function renderLabelSvg(
     ? `<text x="20" y="418" font-family="ui-sans-serif, system-ui, Arial, sans-serif" font-size="11" fill="#111">${tspans(v.fromLines, 20, 418, 13)}</text>`
     : "";
 
+  if (settings.template === "ups") {
+    return wrap(`
+  <rect width="400" height="78" fill="#111"/>
+  <text x="16" y="28" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" letter-spacing="2.2" fill="#fff">UPS</text>
+  <text x="16" y="58" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="700" fill="#fff">${esc(v.serviceUpper)}</text>
+  <text x="16" y="102" font-family="ui-monospace, Menlo, monospace" font-size="14" font-weight="700" letter-spacing="1.1" fill="#111">${esc(v.tracking)}</text>
+  <text x="16" y="126" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">SHIP TO</text>
+  <text font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#111">${tspans(v.toLines, 16, 148, 18)}</text>
+  ${maxiSvg(v.dots, 300, 112, 88)}
+  <text x="200" y="268" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="14" font-weight="700" letter-spacing="1.2" fill="#111">${esc(v.route)}</text>
+  <svg x="12" y="276" width="376" height="86" viewBox="0 0 400 88"><path d="${v.barcodeWide}" fill="#111"/></svg>
+  <text x="200" y="376" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="1" fill="#111">${esc(v.tracking)}</text>
+  <text x="16" y="404" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">SHIP FROM</text>
+  <text font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#111">${tspans(v.fromLines, 16, 422, 13)}</text>
+  <line x1="0" y1="568" x2="400" y2="568" stroke="#111" stroke-width="1"/>
+  <text x="16" y="586" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#111">BILLING P/P</text>
+  <text x="200" y="586" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#111">${esc(v.weight)}</text>
+  <text x="384" y="586" text-anchor="end" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#111">UPS</text>
+`);
+  }
+
+  if (settings.template === "fedex") {
+    return wrap(`
+  <text x="16" y="42" font-family="Arial, Helvetica, sans-serif" font-size="32" font-weight="700" fill="#111">FedEx</text>
+  <text x="16" y="62" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" letter-spacing="1.2" fill="#111">${esc(v.serviceUpper)}</text>
+  <rect x="286" y="16" width="98" height="48" fill="none" stroke="#111" stroke-width="2"/>
+  <text x="335" y="36" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#111">${esc(v.shipDate)}</text>
+  <text x="335" y="52" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#111">${esc(v.weight)}</text>
+  <line x1="16" y1="74" x2="384" y2="74" stroke="#111" stroke-width="4"/>
+  <text x="16" y="98" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">SHIP TO</text>
+  <text font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#111">${tspans(v.toLines, 16, 120, 18)}</text>
+  <text x="16" y="250" font-family="ui-monospace, Menlo, monospace" font-size="13" font-weight="700" fill="#111">TRK# ${esc(v.tracking)}</text>
+  <svg x="12" y="262" width="376" height="86" viewBox="0 0 400 88"><path d="${v.barcodeWide}" fill="#111"/></svg>
+  <text x="200" y="362" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="1" fill="#111">${esc(v.tracking)}</text>
+  <text x="16" y="392" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">FROM</text>
+  <text font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#111">${tspans(v.fromLines, 16, 410, 13)}</text>
+  <line x1="0" y1="568" x2="400" y2="568" stroke="#111" stroke-width="1"/>
+  <text x="200" y="586" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#111">FEDEX · ${esc(v.serviceUpper)}</text>
+`);
+  }
+
+  if (settings.template === "usps") {
+    return wrap(`
+  <text x="16" y="28" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" letter-spacing="2" fill="#111">USPS</text>
+  <text x="16" y="54" font-family="Arial, Helvetica, sans-serif" font-size="18" font-weight="700" fill="#111">${esc(v.serviceUpper)}</text>
+  <rect x="278" y="12" width="106" height="56" fill="none" stroke="#111" stroke-width="2"/>
+  <text x="331" y="32" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" fill="#111">U.S. POSTAGE</text>
+  <text x="331" y="46" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" fill="#111">PAID</text>
+  <text x="331" y="60" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="8" fill="#111">Commercial</text>
+  <line x1="0" y1="78" x2="400" y2="78" stroke="#111" stroke-width="2"/>
+  <text x="16" y="100" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">SHIP TO</text>
+  <text font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" fill="#111">${tspans(v.toLines, 16, 122, 18)}</text>
+  <text x="16" y="248" font-family="Arial, Helvetica, sans-serif" font-size="11" font-weight="700" letter-spacing="1.2" fill="#111">USPS TRACKING #</text>
+  <svg x="12" y="258" width="376" height="86" viewBox="0 0 400 88"><path d="${v.barcodeWide}" fill="#111"/></svg>
+  <text x="200" y="358" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="12" letter-spacing="1" fill="#111">${esc(v.tracking)}</text>
+  <text x="16" y="388" font-family="Arial, Helvetica, sans-serif" font-size="10" font-weight="700" letter-spacing="1.4" fill="#111">RETURN TO</text>
+  <text font-family="Arial, Helvetica, sans-serif" font-size="11" fill="#111">${tspans(v.fromLines, 16, 406, 13)}</text>
+  <line x1="0" y1="568" x2="400" y2="568" stroke="#111" stroke-width="1"/>
+  <text x="200" y="586" text-anchor="middle" font-family="ui-monospace, Menlo, monospace" font-size="10" fill="#111">USPS · ${esc(v.weight)}</text>
+`);
+  }
+
   if (settings.template === "stock" || settings.template == null) {
     return wrap(`
   <text x="16" y="28" font-family="Arial, Helvetica, sans-serif" font-size="12" font-weight="700" letter-spacing="1.6" fill="#111">${esc(v.carrier)}</text>

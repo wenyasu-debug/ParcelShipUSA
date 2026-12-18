@@ -26,6 +26,103 @@ function Barcode({ path, tracking }: { path: string; tracking: string }) {
   );
 }
 
+export function UpsOfficialLayout({ view }: { view: LabelView }) {
+  return (
+    <div className="flex h-full flex-col bg-white font-sans text-black">
+      <header className="bg-black px-3 py-2 text-white">
+        <div className="text-[10px] font-bold tracking-[0.22em]">UPS</div>
+        <div className="text-[1.45rem] leading-none font-black tracking-tight uppercase">{view.serviceUpper}</div>
+      </header>
+      <div className="px-3 pt-2 font-mono text-[12px] font-bold tracking-wide">{view.tracking}</div>
+      <div className="mt-1 grid grid-cols-[1fr_84px] gap-2 px-3">
+        <div className="min-w-0">
+          <div className="text-[9px] font-bold tracking-[0.16em]">SHIP TO</div>
+          <pre className="mt-1 font-sans text-[14px] leading-tight font-bold whitespace-pre-wrap">{view.toBlock}</pre>
+        </div>
+        <Maxi dots={view.dots} className="size-20" />
+      </div>
+      <div className="mt-1 text-center font-mono text-xs font-bold tracking-[0.12em]">{view.route}</div>
+      <div className="px-2">
+        <Barcode path={view.barcode} tracking={view.tracking} />
+      </div>
+      <div className="px-3">
+        <div className="text-[9px] font-bold tracking-[0.16em]">SHIP FROM</div>
+        <pre className="mt-0.5 font-sans text-[10px] leading-snug whitespace-pre-wrap">{view.fromBlock}</pre>
+      </div>
+      <footer className="mt-auto flex justify-between gap-2 border-t border-black px-3 py-1 font-mono text-[9px]">
+        <span>BILLING P/P</span>
+        <span>{view.weight}</span>
+        <span>UPS</span>
+      </footer>
+    </div>
+  );
+}
+
+export function FedexOfficialLayout({ view }: { view: LabelView }) {
+  return (
+    <div className="flex h-full flex-col bg-white font-sans text-black">
+      <header className="flex items-end justify-between gap-2 border-b-4 border-black px-3 py-2">
+        <div>
+          <div className="text-[1.7rem] leading-none font-black tracking-tight">FedEx</div>
+          <div className="text-[10px] font-bold tracking-[0.14em] uppercase">{view.serviceUpper}</div>
+        </div>
+        <div className="border-2 border-black px-2 py-1 text-right font-mono text-[10px] leading-tight">
+          <div>{view.shipDate}</div>
+          <div>{view.weight}</div>
+        </div>
+      </header>
+      <div className="px-3 pt-2">
+        <div className="text-[9px] font-bold tracking-[0.16em]">SHIP TO</div>
+        <pre className="mt-1 font-sans text-[15px] leading-tight font-bold whitespace-pre-wrap">{view.toBlock}</pre>
+      </div>
+      <div className="mt-2 px-3 font-mono text-[11px] font-bold">TRK# {view.tracking}</div>
+      <div className="px-2">
+        <Barcode path={view.barcode} tracking={view.tracking} />
+      </div>
+      <div className="px-3">
+        <div className="text-[9px] font-bold tracking-[0.16em]">FROM</div>
+        <pre className="mt-0.5 font-sans text-[10px] leading-snug whitespace-pre-wrap">{view.fromBlock}</pre>
+      </div>
+      <footer className="mt-auto border-t border-black px-3 py-1 text-center font-mono text-[9px]">
+        FEDEX · {view.serviceUpper}
+      </footer>
+    </div>
+  );
+}
+
+export function UspsOfficialLayout({ view }: { view: LabelView }) {
+  return (
+    <div className="flex h-full flex-col bg-white font-sans text-black">
+      <header className="flex items-stretch justify-between gap-2 border-b-2 border-black">
+        <div className="min-w-0 px-3 py-2">
+          <div className="text-[10px] font-bold tracking-[0.2em]">USPS</div>
+          <div className="text-[1.15rem] leading-none font-black uppercase">{view.serviceUpper}</div>
+        </div>
+        <div className="flex w-28 shrink-0 flex-col items-center justify-center border-l-2 border-black px-1 text-center text-[9px] leading-tight font-bold">
+          <div>U.S. POSTAGE</div>
+          <div>PAID</div>
+          <div className="font-normal">Commercial</div>
+        </div>
+      </header>
+      <div className="px-3 pt-2">
+        <div className="text-[9px] font-bold tracking-[0.16em]">SHIP TO</div>
+        <pre className="mt-1 font-sans text-[15px] leading-tight font-bold whitespace-pre-wrap">{view.toBlock}</pre>
+      </div>
+      <div className="mt-2 px-3 text-[10px] font-bold tracking-[0.12em]">USPS TRACKING #</div>
+      <div className="px-2">
+        <Barcode path={view.barcode} tracking={view.tracking} />
+      </div>
+      <div className="px-3">
+        <div className="text-[9px] font-bold tracking-[0.16em]">RETURN TO</div>
+        <pre className="mt-0.5 font-sans text-[10px] leading-snug whitespace-pre-wrap">{view.fromBlock}</pre>
+      </div>
+      <footer className="mt-auto border-t border-black px-3 py-1 text-center font-mono text-[9px]">
+        USPS · {view.weight}
+      </footer>
+    </div>
+  );
+}
+
 export function StandardLayout({ view }: { view: LabelView }) {
   return (
     <div className="flex h-full flex-col bg-white p-3 font-sans text-black">
