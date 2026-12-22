@@ -5,10 +5,9 @@ import {
   buildLetterHalfPdf,
   buildThermalPdf,
   pdfObjectUrl,
-  printLetterHalfSheet,
-  printThermal4x6,
 } from "@/lib/shipping/label-pdf";
 import { getLabelSettings } from "@/lib/server/label-settings";
+import { ensureLabelPdf } from "@/lib/server/shipments";
 import { DEFAULT_LABEL_SETTINGS } from "@/lib/shipping/label-templates";
 import type { LabelPayload } from "@/lib/shipping/types";
 import { Button } from "./ui/button";
@@ -32,6 +31,7 @@ export function DownloadLabelButtons({
   weightOz,
   items,
   filenameBase,
+  shipmentIds,
   showPrint = true,
   compact = false,
 }: {
@@ -39,6 +39,7 @@ export function DownloadLabelButtons({
   weightOz?: number;
   items?: LabelItem[];
   filenameBase?: string;
+  shipmentIds?: number[];
   showPrint?: boolean;
   compact?: boolean;
 }) {
@@ -63,17 +64,64 @@ export function DownloadLabelButtons({
     setFile(next);
   }
 
+  async function withCarrierPdfs(items: LabelItem[]) {
+    return Promise.all(
+      items.map(async (item, index) => {
+        const shipmentId = shipmentIds?.[index];
+        if (item.payload.labelPdfBase64 || shipmentId == null) return item;
+        try {
+          const pdf = await ensureLabelPdf({ data: shipmentId });
+          if (!pdf) return item;
+          return { ...item, payload: { ...item.payload, labelPdfBase64: pdf } };
+        } catch {
+          return item;
+        }
+      }),
+    );
+  }
+
+  async function build(kind: "4x6" | "letter") {
+    const ready = await withCarrierPdfs(set);
+    const bytes = kind === "4x6" ? await buildThermalPdf(ready, settings) : await buildLetterHalfPdf(ready, settings);
+    const name = kind === "4x6" ? `${base}-4x6.pdf` : `${base}-letter.pdf`;
+    return { bytes, name, kind };
+  }
+
   async function save(kind: "4x6" | "letter") {
     setBusy(kind);
     try {
-      const bytes =
-        kind === "4x6" ? await buildThermalPdf(set, settings) : await buildLetterHalfPdf(set, settings);
-      const name = kind === "4x6" ? `${base}-4x6.pdf` : `${base}-letter.pdf`;
-      const url = pdfObjectUrl(bytes);
-      remember({ url, name, kind });
-      toast.success(kind === "4x6" ? "4×6 PDF is ready below" : "Letter PDF is ready below");
+      const built = await build(kind);
+      const url = pdfObjectUrl(built.bytes);
+      remember({ url, name: built.name, kind });
+      toast.success(kind === "4x6" ? "4×6 PDF is ready below. Print it at 100% scale." : "Letter PDF is ready below. Print it at 100% scale.");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not build PDF");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function printPdf(kind: "4x6" | "letter") {
+    setBusy(kind);
+    try {
+      const built = await build(kind);
+      const url = pdfObjectUrl(built.bytes);
+      remember({ url, name: built.name, kind });
+      const win = window.open(url);
+      if (!win) {
+        toast.message("Pop-up blocked. Use the PDF below and print it at 100% scale.");
+        return;
+      }
+      window.setTimeout(() => {
+        try {
+          win.focus();
+          win.print();
+        } catch {
+          /* the PDF stays on the page */
+        }
+      }, 700);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not print the label");
     } finally {
       setBusy(null);
     }
@@ -122,14 +170,14 @@ export function DownloadLabelButtons({
       <div className="grid gap-2 rounded-lg border border-border bg-card p-4">
         <div className="text-sm font-medium">Thermal 4×6</div>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          PDF at 4 inches by 6 inches. One label per page, full bleed — for a thermal label printer.
+          PDF at 4 inches by 6 inches. A purchased USPS label is the carrier’s own file, so the barcode is not redrawn. Print at 100% scale.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button type="button" disabled={disabled} onClick={() => void save("4x6")}>
             {busy === "4x6" ? "Saving…" : "Open 4×6 PDF"}
           </Button>
           {showPrint ? (
-            <Button type="button" variant="outline" disabled={disabled} onClick={() => printThermal4x6()}>
+            <Button type="button" variant="outline" disabled={disabled} onClick={() => void printPdf("4x6")}>
               Print 4×6
             </Button>
           ) : null}
@@ -145,7 +193,7 @@ export function DownloadLabelButtons({
             {busy === "letter" ? "Saving…" : "Open letter PDF"}
           </Button>
           {showPrint ? (
-            <Button type="button" variant="outline" disabled={disabled} onClick={() => printLetterHalfSheet()}>
+            <Button type="button" variant="outline" disabled={disabled} onClick={() => void printPdf("letter")}>
               Print letter
             </Button>
           ) : null}

@@ -159,6 +159,7 @@ function Labels() {
                         heightIn: s.heightIn,
                       }}
                       weightOz={s.weightOz}
+                      shipmentIds={[s.id]}
                       compact
                       showPrint={false}
                     />

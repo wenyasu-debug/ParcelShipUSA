@@ -40,7 +40,7 @@ export function LabelSheet({
         <img
           src={`data:${mime};base64,${payload.labelImageBase64}`}
           alt={`${carrier} label ${payload.trackingNumber}`}
-          className="h-full w-full object-contain"
+          className="h-full w-full object-contain [image-rendering:crisp-edges]"
         />
       </article>
     );

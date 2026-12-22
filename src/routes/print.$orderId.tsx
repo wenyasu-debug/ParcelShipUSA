@@ -102,6 +102,7 @@ function PrintOrder({ id }: { id: number }) {
                     },
                     weightOz: s.weightOz,
                   }))}
+                shipmentIds={labeled.filter((s) => s.labelPayload).map((s) => s.id)}
                 filenameBase={`waybill-order-${id}`}
                 showPrint
               />

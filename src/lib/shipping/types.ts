@@ -127,6 +127,8 @@ export type LabelPayload = {
   source?: "ups" | "waybill";
   labelImageBase64?: string | null;
   labelImageFormat?: "GIF" | "PNG" | "ZPL" | null;
+  /** Official carrier PDF from EasyPost. Printed as-is so the barcode stays scannable. */
+  labelPdfBase64?: string | null;
 };
 
 export type Profile = {

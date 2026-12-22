@@ -7,14 +7,17 @@ import { quotesForShipment } from "./quote";
 import { assertAddress, assertPackage, cleanAddress } from "@/lib/shipping/validate";
 import type {
   AddressInput,
+  LabelPayload,
   PackageInput,
   PackageType,
   RateMode,
   RateQuote,
   ShipmentRow,
 } from "@/lib/shipping/types";
+import { fetchEasyPostLabelPdf } from "@/lib/shipping/easypost";
 import { orderReleasesLabels, parseBillingLevel } from "@/lib/shipping/types";
 import { mapProfile, mapShipment, shipmentFrom, shipmentTo } from "./map";
+import { loadEasyPostCredentials } from "./ups";
 
 export type ShipmentDraftInput = {
   from: AddressInput;
@@ -338,6 +341,45 @@ export const getShipment = createServerFn({ method: "GET" })
       }
     }
     return s;
+  });
+
+/** Pull the official EasyPost PDF onto a label that was saved as a picture, so the barcode can be printed unchanged. */
+export const ensureLabelPdf = createServerFn({ method: "POST" })
+  .middleware([authMiddleware])
+  .validator((id: number) => {
+    const n = Number(id);
+    if (!Number.isInteger(n) || n <= 0) throw new Error("Shipment not found");
+    return n;
+  })
+  .handler(async ({ context, data: id }): Promise<string | null> => {
+    const sql = await getSql();
+    const operator = await viewerIsOperator(sql, context.userId);
+    const rows = operator
+      ? await sql`select id, ups_shipment_id, label_payload from shipments where id = ${id} and status = 'labeled'`
+      : await sql`select id, ups_shipment_id, label_payload from shipments where id = ${id} and user_id = ${context.userId} and status = 'labeled'`;
+    if (!rows[0]) return null;
+    const raw = rows[0].label_payload;
+    let payload: LabelPayload | null = null;
+    if (typeof raw === "string" && raw) {
+      try {
+        payload = JSON.parse(raw) as LabelPayload;
+      } catch {
+        payload = null;
+      }
+    } else if (raw && typeof raw === "object") {
+      payload = raw as LabelPayload;
+    }
+    if (!payload) return null;
+    if (payload.labelPdfBase64) return payload.labelPdfBase64;
+    const carrierId = String(rows[0].ups_shipment_id ?? "");
+    if (!carrierId.startsWith("shp_")) return null;
+    const creds = await loadEasyPostCredentials();
+    if (!creds) return null;
+    const pdf = await fetchEasyPostLabelPdf(creds.apiKey, carrierId);
+    if (!pdf) return null;
+    payload.labelPdfBase64 = pdf;
+    await sql`update shipments set label_payload = ${JSON.stringify(payload)}, updated_at = now() where id = ${id}`;
+    return pdf;
   });
 
 export const deskSummary = createServerFn({ method: "GET" })

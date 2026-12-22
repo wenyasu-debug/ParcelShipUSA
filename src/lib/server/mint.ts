@@ -46,6 +46,7 @@ export async function mintLabel(s: ShipmentRow): Promise<{
     payload.source = "ups";
     payload.labelImageBase64 = shipped.labelImageBase64;
     payload.labelImageFormat = shipped.labelImageFormat;
+    payload.labelPdfBase64 = shipped.labelPdfBase64;
     return {
       trackingNumber: shipped.trackingNumber,
       payload,

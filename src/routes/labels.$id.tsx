@@ -91,6 +91,7 @@ function LabelDetail({ id }: { id: number }) {
         <DownloadLabelButtons
           payload={{ ...s.labelPayload, lengthIn: s.lengthIn, widthIn: s.widthIn, heightIn: s.heightIn }}
           weightOz={s.weightOz}
+          shipmentIds={[s.id]}
           showPrint={false}
         />
         <PrintPreview

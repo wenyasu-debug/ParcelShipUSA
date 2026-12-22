@@ -1,4 +1,4 @@
-import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
+import { PDFDocument, type PDFPage, StandardFonts, degrees, rgb } from "pdf-lib";
 import { renderLabelSvg } from "./label-svg";
 import { DEFAULT_LABEL_SETTINGS, type LabelSettings } from "./label-templates";
 import type { LabelPayload } from "./types";
@@ -57,11 +57,83 @@ export async function rasterizeLabelPng(
   }
 }
 
-async function embedLabel(pdf: PDFDocument, png: Uint8Array) {
-  return pdf.embedPng(png);
+function decodeB64(b64: string): Uint8Array {
+  const binary = atob(b64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+  return bytes;
 }
 
-/** Rotate a 4×6 portrait PNG 90° clockwise into a 6×4 landscape PNG. */
+function sniff(bytes: Uint8Array): "pdf" | "png" | "gif" | null {
+  if (bytes.length >= 4 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46) return "pdf";
+  if (bytes.length >= 4 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return "png";
+  if (bytes.length >= 3 && bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return "gif";
+  return null;
+}
+
+function carrierFiles(payload: LabelPayload): { pdf: Uint8Array | null; png: Uint8Array | null } {
+  const pdfRaw = payload.labelPdfBase64 ? decodeB64(payload.labelPdfBase64) : null;
+  const imageRaw = payload.labelImageBase64 ? decodeB64(payload.labelImageBase64) : null;
+  const pdf = pdfRaw && sniff(pdfRaw) === "pdf" ? pdfRaw : imageRaw && sniff(imageRaw) === "pdf" ? imageRaw : null;
+  const png = imageRaw && sniff(imageRaw) === "png" ? imageRaw : null;
+  return { pdf, png };
+}
+
+/** Fit a carrier label into a box. Rotate only when portrait must sit in a landscape box, without redrawing the barcode. */
+function placeBox(
+  srcW: number,
+  srcH: number,
+  box: { x: number; y: number; w: number; h: number },
+): { x: number; y: number; width: number; height: number; rotate?: ReturnType<typeof degrees> } {
+  const turn = srcW > srcH !== box.w > box.h;
+  const fitW = turn ? box.h : box.w;
+  const fitH = turn ? box.w : box.h;
+  const scale = Math.min(fitW / srcW, fitH / srcH);
+  const drawW = srcW * scale;
+  const drawH = srcH * scale;
+  if (!turn) {
+    return {
+      x: box.x + (box.w - drawW) / 2,
+      y: box.y + (box.h - drawH) / 2,
+      width: drawW,
+      height: drawH,
+    };
+  }
+  const visualW = drawH;
+  const visualH = drawW;
+  const left = box.x + (box.w - visualW) / 2;
+  const bottom = box.y + (box.h - visualH) / 2;
+  return {
+    x: left + visualW,
+    y: bottom,
+    width: drawW,
+    height: drawH,
+    rotate: degrees(90),
+  };
+}
+
+async function drawCarrier(
+  pdf: PDFDocument,
+  page: PDFPage,
+  payload: LabelPayload,
+  box: { x: number; y: number; w: number; h: number },
+): Promise<boolean> {
+  const files = carrierFiles(payload);
+  if (files.pdf) {
+    const src = await PDFDocument.load(files.pdf);
+    const embedded = await pdf.embedPage(src.getPages()[0]!);
+    page.drawPage(embedded, placeBox(embedded.width, embedded.height, box));
+    return true;
+  }
+  if (files.png) {
+    const embedded = await pdf.embedPng(files.png);
+    page.drawImage(embedded, placeBox(embedded.width, embedded.height, box));
+    return true;
+  }
+  return false;
+}
+
+/** Rotate a 4×6 portrait PNG 90° clockwise into a 6×4 landscape PNG. Used only when no carrier file exists. */
 async function rotatePngLandscape(png: Uint8Array): Promise<Uint8Array> {
   const blob = new Blob([new Uint8Array(png)], { type: "image/png" });
   const url = URL.createObjectURL(blob);
@@ -90,30 +162,43 @@ async function rotatePngLandscape(png: Uint8Array): Promise<Uint8Array> {
   }
 }
 
-function carrierPng(payload: LabelPayload): Uint8Array | null {
-  if (!payload.labelImageBase64 || payload.labelImageFormat !== "PNG") return null;
-  const binary = atob(payload.labelImageBase64);
-  const bytes = new Uint8Array(binary.length);
-  for (let i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
-  return bytes;
-}
-
-/** Thermal 4×6 PDF — one label per page, full bleed. */
+/** Thermal 4×6 PDF — one label per page, full bleed. Carrier PDFs are copied, not redrawn. */
 export async function buildThermalPdf(
   items: { payload: LabelPayload; weightOz?: number }[],
   settings: LabelSettings = DEFAULT_LABEL_SETTINGS,
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   for (const item of items) {
-    const png = carrierPng(item.payload) ?? (await rasterizeLabelPng(item.payload, item.weightOz, settings));
-    const image = await embedLabel(pdf, png);
+    const files = carrierFiles(item.payload);
+    if (files.pdf) {
+      const src = await PDFDocument.load(files.pdf);
+      const size = src.getPages()[0]?.getSize();
+      const native =
+        size &&
+        Math.abs(size.width - FOUR_BY_SIX.w) < 8 &&
+        Math.abs(size.height - FOUR_BY_SIX.h) < 8;
+      if (native) {
+        const [copied] = await pdf.copyPages(src, [0]);
+        pdf.addPage(copied);
+        continue;
+      }
+    }
     const page = pdf.addPage([FOUR_BY_SIX.w, FOUR_BY_SIX.h]);
+    const placed = await drawCarrier(pdf, page, item.payload, {
+      x: 0,
+      y: 0,
+      w: FOUR_BY_SIX.w,
+      h: FOUR_BY_SIX.h,
+    });
+    if (placed) continue;
+    const png = await rasterizeLabelPng(item.payload, item.weightOz, settings);
+    const image = await pdf.embedPng(png);
     page.drawImage(image, { x: 0, y: 0, width: FOUR_BY_SIX.w, height: FOUR_BY_SIX.h });
   }
   return pdf.save();
 }
 
-/** US Letter portrait. The 4×6 label is rotated landscape on the top half-sheet. */
+/** US Letter portrait. The carrier 4×6 is turned landscape on the top half without resampling. */
 export async function buildLetterHalfPdf(
   items: { payload: LabelPayload; weightOz?: number }[],
   settings: LabelSettings = DEFAULT_LABEL_SETTINGS,
@@ -121,17 +206,27 @@ export async function buildLetterHalfPdf(
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   for (const item of items) {
-    const png = await rotatePngLandscape(await rasterizeLabelPng(item.payload, item.weightOz, settings));
-    const image = await embedLabel(pdf, png);
     const page = pdf.addPage([LETTER_PORTRAIT.w, LETTER_PORTRAIT.h]);
-    const maxW = LETTER_PORTRAIT.w - 36;
-    const maxH = HALF_SHEET - 28;
-    const scale = Math.min(maxW / LABEL_LANDSCAPE.w, maxH / LABEL_LANDSCAPE.h, 1);
-    const drawW = LABEL_LANDSCAPE.w * scale;
-    const drawH = LABEL_LANDSCAPE.h * scale;
-    const x = (LETTER_PORTRAIT.w - drawW) / 2;
-    const y = LETTER_PORTRAIT.h - 18 - drawH;
-    page.drawImage(image, { x, y, width: drawW, height: drawH });
+    const box = {
+      x: (LETTER_PORTRAIT.w - LABEL_LANDSCAPE.w) / 2,
+      y: LETTER_PORTRAIT.h - 18 - LABEL_LANDSCAPE.h,
+      w: LABEL_LANDSCAPE.w,
+      h: LABEL_LANDSCAPE.h,
+    };
+    const placed = await drawCarrier(pdf, page, item.payload, box);
+    if (!placed) {
+      const png = await rotatePngLandscape(await rasterizeLabelPng(item.payload, item.weightOz, settings));
+      const image = await pdf.embedPng(png);
+      const scale = Math.min((LETTER_PORTRAIT.w - 36) / LABEL_LANDSCAPE.w, (HALF_SHEET - 28) / LABEL_LANDSCAPE.h, 1);
+      const drawW = LABEL_LANDSCAPE.w * scale;
+      const drawH = LABEL_LANDSCAPE.h * scale;
+      page.drawImage(image, {
+        x: (LETTER_PORTRAIT.w - drawW) / 2,
+        y: LETTER_PORTRAIT.h - 18 - drawH,
+        width: drawW,
+        height: drawH,
+      });
+    }
     page.drawLine({
       start: { x: 24, y: HALF_SHEET },
       end: { x: LETTER_PORTRAIT.w - 24, y: HALF_SHEET },

@@ -84,7 +84,11 @@ type EasyShipment = {
   id?: string;
   rates?: EasyRate[];
   tracking_code?: string | null;
-  postage_label?: { label_url?: string | null; label_file_type?: string | null } | null;
+  postage_label?: {
+    label_url?: string | null;
+    label_pdf_url?: string | null;
+    label_file_type?: string | null;
+  } | null;
   messages?: { carrier?: string; message?: string; type?: string }[];
 };
 
@@ -256,12 +260,58 @@ export async function shopEasyPostRates(args: {
 }
 
 async function labelBase64(url: string, apiKey: string): Promise<string | null> {
-  const res = await fetch(url, { headers: { Authorization: authHeader(apiKey) } });
+  const headers = { Authorization: authHeader(apiKey) };
+  let res = await fetch(url, { headers });
+  if (!res.ok) res = await fetch(url);
   if (!res.ok) return null;
   const bytes = new Uint8Array(await res.arrayBuffer());
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
   return btoa(binary);
+}
+
+function isPdf(b64: string | null): boolean {
+  if (!b64) return false;
+  return b64.startsWith("JVBERi");
+}
+
+async function easyPostShipment(apiKey: string, shipmentId: string): Promise<EasyShipment | null> {
+  const res = await fetch(`${API}/shipments/${encodeURIComponent(shipmentId)}`, {
+    headers: { Authorization: authHeader(apiKey), Accept: "application/json" },
+  });
+  if (!res.ok) return null;
+  return (await readJson(res)) as EasyShipment;
+}
+
+async function easyPostPdfUrl(apiKey: string, shipmentId: string): Promise<string | null> {
+  let shipment = await easyPostShipment(apiKey, shipmentId);
+  let url = shipment?.postage_label?.label_pdf_url ?? "";
+  const type = String(shipment?.postage_label?.label_file_type ?? "").toLowerCase();
+  if (!url && type.includes("pdf")) url = shipment?.postage_label?.label_url ?? "";
+  if (url) return url;
+  const res = await fetch(`${API}/shipments/${encodeURIComponent(shipmentId)}/label`, {
+    method: "POST",
+    headers: {
+      Authorization: authHeader(apiKey),
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({ file_format: "PDF" }),
+  });
+  if (!res.ok) return null;
+  shipment = (await readJson(res)) as EasyShipment;
+  url = shipment.postage_label?.label_pdf_url ?? "";
+  const nextType = String(shipment.postage_label?.label_file_type ?? "").toLowerCase();
+  if (!url && nextType.includes("pdf")) url = shipment.postage_label?.label_url ?? "";
+  return url || null;
+}
+
+/** Official EasyPost PDF for a shipment that was already bought. */
+export async function fetchEasyPostLabelPdf(apiKey: string, shipmentId: string): Promise<string | null> {
+  const url = await easyPostPdfUrl(apiKey, shipmentId);
+  if (!url) return null;
+  const pdf = await labelBase64(url, apiKey);
+  return isPdf(pdf) ? pdf : null;
 }
 
 export async function buyEasyPostLabel(args: {
@@ -271,7 +321,13 @@ export async function buyEasyPostLabel(args: {
   pkg: PackageInput;
   serviceCode: string;
   simpleRateCode?: SimpleRateCode | null;
-}): Promise<{ trackingNumber: string; shipmentId: string; labelImageBase64: string | null; labelImageFormat: "PNG" | null }> {
+}): Promise<{
+  trackingNumber: string;
+  shipmentId: string;
+  labelImageBase64: string | null;
+  labelImageFormat: "PNG" | "GIF" | null;
+  labelPdfBase64: string | null;
+}> {
   const shipment = await createShipment(args.creds, args.from, args.to, args.pkg);
   const wanted = args.serviceCode.toLowerCase();
   const match = (shipment.rates ?? []).find((rate) => {
@@ -294,13 +350,20 @@ export async function buyEasyPostLabel(args: {
   if (!res.ok) throw new Error(errorMessage(bought, `Label purchase failed (${res.status}).`));
   const tracking = String(bought.tracking_code ?? "").trim();
   if (!tracking) throw new Error("The label was bought but no tracking number came back.");
-  const url = bought.postage_label?.label_url ?? "";
-  const image = url ? await labelBase64(url, args.creds.apiKey) : null;
+  const shipmentId = String(bought.id ?? shipment.id);
+  const label = bought.postage_label;
+  const fileType = String(label?.label_file_type ?? "").toLowerCase();
+  const imageUrl = label?.label_url && !fileType.includes("pdf") ? label.label_url : "";
+  const image = imageUrl ? await labelBase64(imageUrl, args.creds.apiKey) : null;
+  const imageIsPng = Boolean(image) && !isPdf(image) && !image!.startsWith("R0lGOD");
+  const imageIsGif = Boolean(image) && image!.startsWith("R0lGOD");
+  const pdf = await fetchEasyPostLabelPdf(args.creds.apiKey, shipmentId);
   return {
     trackingNumber: tracking,
-    shipmentId: String(bought.id ?? shipment.id),
-    labelImageBase64: image,
-    labelImageFormat: image ? "PNG" : null,
+    shipmentId,
+    labelImageBase64: imageIsPng || imageIsGif ? image : null,
+    labelImageFormat: imageIsGif ? "GIF" : imageIsPng ? "PNG" : null,
+    labelPdfBase64: pdf,
   };
 }
 
