@@ -10,6 +10,7 @@ import {
 } from "./types";
 import { billablePounds, simpleRateCodeFor, zoneForZips } from "./engine";
 import type { UpsEnvironment } from "./ups";
+import { COMPANY_NAME } from "@/lib/brand";
 
 const API = "https://api.easypost.com/v2";
 
@@ -35,10 +36,11 @@ function clip(value: string, max: number) {
   return value.trim().slice(0, max);
 }
 
-function addressBody(a: AddressInput, residential: boolean) {
+function addressBody(a: AddressInput, residential: boolean, companyFallback?: string) {
+  const company = a.company?.trim() || companyFallback || "";
   return {
     name: clip(a.name, 50) || "Shipper",
-    company: a.company?.trim() ? clip(a.company, 50) : undefined,
+    company: company ? clip(company, 50) : undefined,
     street1: clip(a.street1, 50),
     street2: a.street2?.trim() ? clip(a.street2, 50) : undefined,
     city: clip(a.city, 50),
@@ -160,7 +162,7 @@ async function createShipment(
   const body = {
     shipment: {
       to_address: addressBody(to, to.isResidential !== false),
-      from_address: addressBody(from, from.isResidential === true),
+      from_address: addressBody(from, from.isResidential === true, COMPANY_NAME),
       parcel: {
         length: String(pkg.lengthIn),
         width: String(pkg.widthIn),
@@ -168,7 +170,12 @@ async function createShipment(
         weight: String(ounces),
         ...(predefined ? { predefined_package: predefined } : {}),
       },
-      options: { label_format: "PNG", currency: "USD" },
+      options: {
+        label_format: "PNG",
+        label_size: "4x6",
+        currency: "USD",
+        print_custom_1: COMPANY_NAME,
+      },
     },
   };
   const res = await fetch(`${API}/shipments`, {
