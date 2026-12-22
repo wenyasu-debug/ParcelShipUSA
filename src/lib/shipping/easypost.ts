@@ -289,14 +289,12 @@ async function easyPostPdfUrl(apiKey: string, shipmentId: string): Promise<strin
   const type = String(shipment?.postage_label?.label_file_type ?? "").toLowerCase();
   if (!url && type.includes("pdf")) url = shipment?.postage_label?.label_url ?? "";
   if (url) return url;
-  const res = await fetch(`${API}/shipments/${encodeURIComponent(shipmentId)}/label`, {
-    method: "POST",
+  const res = await fetch(`${API}/shipments/${encodeURIComponent(shipmentId)}/label?file_format=PDF`, {
+    method: "GET",
     headers: {
       Authorization: authHeader(apiKey),
-      "Content-Type": "application/json",
       Accept: "application/json",
     },
-    body: JSON.stringify({ file_format: "PDF" }),
   });
   if (!res.ok) return null;
   shipment = (await readJson(res)) as EasyShipment;
@@ -351,7 +349,14 @@ export async function buyEasyPostLabel(args: {
   const tracking = String(bought.tracking_code ?? "").trim();
   if (!tracking) throw new Error("The label was bought but no tracking number came back.");
   const shipmentId = String(bought.id ?? shipment.id);
-  const label = bought.postage_label;
+  let current: EasyShipment | null = bought;
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    if (current?.postage_label?.label_url || current?.postage_label?.label_pdf_url) break;
+    if (attempt === 4) break;
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    current = (await easyPostShipment(args.creds.apiKey, shipmentId)) ?? current;
+  }
+  const label = current?.postage_label;
   const fileType = String(label?.label_file_type ?? "").toLowerCase();
   const imageUrl = label?.label_url && !fileType.includes("pdf") ? label.label_url : "";
   const image = imageUrl ? await labelBase64(imageUrl, args.creds.apiKey) : null;
