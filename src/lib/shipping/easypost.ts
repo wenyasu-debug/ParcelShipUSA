@@ -37,8 +37,8 @@ function clip(value: string, max: number) {
   return value.trim().slice(0, max);
 }
 
-function addressBody(a: AddressInput, residential: boolean, companyOverride?: string) {
-  const company = companyOverride || a.company?.trim() || "";
+function addressBody(a: AddressInput, residential: boolean) {
+  const company = a.company?.trim() || "";
   return {
     name: clip(a.name, 50) || "Shipper",
     company: company ? clip(company, 50) : undefined,
@@ -163,7 +163,7 @@ async function createShipment(
   const body = {
     shipment: {
       to_address: addressBody(to, to.isResidential !== false),
-      from_address: addressBody(from, from.isResidential === true, LABEL_BRAND),
+      from_address: addressBody(from, from.isResidential === true),
       parcel: {
         length: String(pkg.lengthIn),
         width: String(pkg.widthIn),
