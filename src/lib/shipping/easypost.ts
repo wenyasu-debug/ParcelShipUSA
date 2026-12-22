@@ -10,7 +10,8 @@ import {
 } from "./types";
 import { billablePounds, simpleRateCodeFor, zoneForZips } from "./engine";
 import type { UpsEnvironment } from "./ups";
-import { COMPANY_NAME } from "@/lib/brand";
+
+const LABEL_BRAND = "ParcelShip USA";
 
 const API = "https://api.easypost.com/v2";
 
@@ -36,8 +37,8 @@ function clip(value: string, max: number) {
   return value.trim().slice(0, max);
 }
 
-function addressBody(a: AddressInput, residential: boolean, companyFallback?: string) {
-  const company = a.company?.trim() || companyFallback || "";
+function addressBody(a: AddressInput, residential: boolean, companyOverride?: string) {
+  const company = companyOverride || a.company?.trim() || "";
   return {
     name: clip(a.name, 50) || "Shipper",
     company: company ? clip(company, 50) : undefined,
@@ -162,7 +163,7 @@ async function createShipment(
   const body = {
     shipment: {
       to_address: addressBody(to, to.isResidential !== false),
-      from_address: addressBody(from, from.isResidential === true, COMPANY_NAME),
+      from_address: addressBody(from, from.isResidential === true, LABEL_BRAND),
       parcel: {
         length: String(pkg.lengthIn),
         width: String(pkg.widthIn),
@@ -174,7 +175,7 @@ async function createShipment(
         label_format: "PNG",
         label_size: "4x6",
         currency: "USD",
-        print_custom_1: COMPANY_NAME,
+        print_custom_1: LABEL_BRAND,
       },
     },
   };
