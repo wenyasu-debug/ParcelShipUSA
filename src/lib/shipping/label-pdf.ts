@@ -92,10 +92,10 @@ export async function hideEasyPostOnUsps(png: Uint8Array): Promise<Uint8Array> {
     ctx.drawImage(img, 0, 0);
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(
-      Math.round(img.width * (974 / 1200)),
-      Math.round(img.height * (16 / 1800)),
-      Math.round(img.width * ((1196 - 974) / 1200)),
-      Math.round(img.height * ((104 - 16) / 1800)),
+      Math.round(img.width * (890 / 1200)),
+      Math.round(img.height * (18 / 1800)),
+      Math.round(img.width * ((1196 - 890) / 1200)),
+      Math.round(img.height * ((100 - 18) / 1800)),
     );
     const blob = await new Promise<Blob>((resolve, reject) => {
       canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not encode the label"))), "image/png");
