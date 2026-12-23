@@ -71,6 +71,21 @@ function sniff(bytes: Uint8Array): "pdf" | "png" | "gif" | null {
   return null;
 }
 
+function isLetterWrapper(width: number, height: number): boolean {
+  const letter =
+    (Math.abs(width - 612) < 12 && Math.abs(height - 792) < 12) ||
+    (Math.abs(width - 792) < 12 && Math.abs(height - 612) < 12);
+  return letter;
+}
+
+/** EasyPost's USPS PDF is a letter page with the label plus an EasyPost logo. Use the logo-free label instead. */
+async function carrierPdfPage(bytes: Uint8Array): Promise<PDFDocument | null> {
+  const src = await PDFDocument.load(bytes);
+  const size = src.getPages()[0]?.getSize();
+  if (!size || isLetterWrapper(size.width, size.height)) return null;
+  return src;
+}
+
 function carrierFiles(payload: LabelPayload): { pdf: Uint8Array | null; png: Uint8Array | null } {
   const pdfRaw = payload.labelPdfBase64 ? decodeB64(payload.labelPdfBase64) : null;
   const imageRaw = payload.labelImageBase64 ? decodeB64(payload.labelImageBase64) : null;
@@ -120,10 +135,12 @@ async function drawCarrier(
 ): Promise<boolean> {
   const files = carrierFiles(payload);
   if (files.pdf) {
-    const src = await PDFDocument.load(files.pdf);
-    const embedded = await pdf.embedPage(src.getPages()[0]!);
-    page.drawPage(embedded, placeBox(embedded.width, embedded.height, box));
-    return true;
+    const src = await carrierPdfPage(files.pdf);
+    if (src) {
+      const embedded = await pdf.embedPage(src.getPages()[0]!);
+      page.drawPage(embedded, placeBox(embedded.width, embedded.height, box));
+      return true;
+    }
   }
   if (files.png) {
     const embedded = await pdf.embedPng(files.png);
@@ -171,13 +188,13 @@ export async function buildThermalPdf(
   for (const item of items) {
     const files = carrierFiles(item.payload);
     if (files.pdf) {
-      const src = await PDFDocument.load(files.pdf);
-      const size = src.getPages()[0]?.getSize();
+      const src = await carrierPdfPage(files.pdf);
+      const size = src?.getPages()[0]?.getSize();
       const native =
         size &&
         Math.abs(size.width - FOUR_BY_SIX.w) < 8 &&
         Math.abs(size.height - FOUR_BY_SIX.h) < 8;
-      if (native) {
+      if (src && native) {
         const [copied] = await pdf.copyPages(src, [0]);
         pdf.addPage(copied);
         continue;
