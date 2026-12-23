@@ -71,6 +71,43 @@ function sniff(bytes: Uint8Array): "pdf" | "png" | "gif" | null {
   return null;
 }
 
+/** EasyPost prints its name above the USPS barcode. Cover that word only. */
+export async function hideEasyPostOnUsps(png: Uint8Array): Promise<Uint8Array> {
+  if (typeof document === "undefined") return png;
+  const url = URL.createObjectURL(new Blob([new Uint8Array(png)], { type: "image/png" }));
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error("Could not read the label"));
+      image.src = url;
+    });
+    if (img.height <= img.width || Math.abs(img.width / img.height - 4 / 6) > 0.04) return png;
+    const canvas = document.createElement("canvas");
+    canvas.width = img.width;
+    canvas.height = img.height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return png;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(img, 0, 0);
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(
+      Math.round(img.width * (1034 / 1200)),
+      Math.round(img.height * (30 / 1800)),
+      Math.round(img.width * ((1192 - 1034) / 1200)),
+      Math.round(img.height * ((100 - 30) / 1800)),
+    );
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Could not encode the label"))), "image/png");
+    });
+    return new Uint8Array(await blob.arrayBuffer());
+  } catch {
+    return png;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function isLetterWrapper(width: number, height: number): boolean {
   const letter =
     (Math.abs(width - 612) < 12 && Math.abs(height - 792) < 12) ||
@@ -143,7 +180,7 @@ async function drawCarrier(
     }
   }
   if (files.png) {
-    const embedded = await pdf.embedPng(files.png);
+    const embedded = await pdf.embedPng(await hideEasyPostOnUsps(files.png));
     page.drawImage(embedded, placeBox(embedded.width, embedded.height, box));
     return true;
   }
